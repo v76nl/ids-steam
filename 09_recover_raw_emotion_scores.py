@@ -13,7 +13,11 @@ BACKUP_CSV = "data/japanese_steam_reviews_emotions_sigmoid.csv"
 def main():
     # 旧版03は回帰モデルの出力にsigmoidをかけて保存していた。
     # sigmoidは単調で逆関数 (logit) を持つため、再推論せずに回帰値へ戻せる。
-    # 元ファイルは BACKUP_CSV に退避し、2回目以降はバックアップから変換する。
+    # 元ファイルは BACKUP_CSV に退避する。移行済みなら何もしない
+    # (再変換すると、移行後に10で行った言語判定の除外などが元に戻ってしまうため)。
+    if os.path.exists(BACKUP_CSV) and os.path.exists(EMOTIONS_CSV):
+        print(f"移行済みです ('{BACKUP_CSV}' が存在します)。処理を終了します。")
+        return
     if not os.path.exists(BACKUP_CSV):
         if not os.path.exists(EMOTIONS_CSV):
             print(f"エラー: '{EMOTIONS_CSV}' がありません。")
