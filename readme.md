@@ -23,6 +23,7 @@ ids-steam
 │   ├── japanese_steam_reviews_emotions.csv - 全件感情分析結果CSV (25.8万件)
 │   ├── japanese_steam_reviews_emotion_sample.csv - サンプル感情分析結果CSV
 │   ├── analyze_emotions.log            - 感情分析の進捗・エラーログ
+│   ├── fps/                            - FPSタイトルに絞った日本語レビュー (感情分析結果付き) とタイトル一覧
 │   └── insights/                       - Recommended比較・プレイ時間・ジャンル別感情分析・頻出語集計CSV
 ├── 01_download_data.py                 - Step 1: データ自動取得・解凍スクリプト
 ├── 02_extract_japanese_reviews.py      - Step 2: 日本語レビュー抽出・集約処理
@@ -31,6 +32,7 @@ ids-steam
 ├── 05_analyze_genre_emotions.py        - Step 3-2: ジャンル別の感情抽出
 ├── 06_analyze_genre_playtime_correlations.py - Step 4-2: ジャンル別の相関分析
 ├── 07_analyze_frequent_words.py        - Step 5: 頻出語 (複合名詞および形容詞原形) の抽出・パーセンテージ算出
+├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
 ├── analysis_report.md                  - 各種分析結果・知見をまとめたレポート
 └── readme.md
@@ -49,6 +51,7 @@ ids-steam
 | **Step 4** | `uv run 04_analyze_review_correlations.py` | Recommended / Not Recommended の感情比較およびプレイ時間別感情相関の定量分析 |
 | **Step 4-2**| `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 |
 | **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出 |
+| **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して6感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
@@ -87,6 +90,9 @@ tail -f data/analyze_emotions.log
 | `data/insights/frequent_nouns.csv` | 頻出名詞 (複合名詞) の抽出結果および出現件数・割合(%) |
 | `data/insights/frequent_adjectives.csv` | 頻出形容詞 (基本形/原形) の抽出結果および出現件数・割合(%) |
 | `data/insights/` | Recommended 比較、プレイ時間帯別、ジャンル別感情相関の集計結果ディレクトリ |
+| `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,732件 / 377タイトル) |
+| `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
+| `data/fps/fps_appids.csv` | 条件に合うタイトル一覧 (FPSタグ順位・上位タグ・日本語レビュー件数) |
 
 ### games.jsonのデータと構造
 
