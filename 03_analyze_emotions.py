@@ -9,6 +9,8 @@ import torch
 from tqdm import tqdm
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+import data_processor
+
 # エクマンの基本6感情
 EKMAN_EMOTIONS = ["joy", "sadness", "anger", "fear", "surprise", "disgust"]
 
@@ -82,9 +84,11 @@ class EmotionAnalyzer:
             max_length=512,
         ).to(self.device)
 
+        # モデルは回帰 (problem_type=regression) で感情強度を直接出力するため、
+        # sigmoid等の活性化関数はかけずに出力値をそのまま使う
         with torch.no_grad():
             outputs = self.model(**inputs)
-            scores_batch = torch.sigmoid(outputs.logits).cpu().numpy()
+            scores_batch = outputs.logits.cpu().numpy()
 
         results = []
         for scores in scores_batch:
@@ -135,29 +139,8 @@ class EmotionAnalyzer:
                         else:
                             batch_df[f"score_{emotion}"] = 0.0
 
-                    six_scores = batch_df[[f"score_{e}" for e in MAIN_EMOTIONS_JP]]
-                    row_sums = six_scores.sum(axis=1).replace(0, 1.0)
-
-                    for emotion in MAIN_EMOTIONS_JP:
-                        batch_df[f"ratio_{emotion}_pct"] = (
-                            (batch_df[f"score_{emotion}"] / row_sums) * 100
-                        ).round(1)
-
-                    batch_df["primary_emotion"] = six_scores.idxmax(axis=1).str.replace(
-                        "score_", ""
-                    )
-
-                    def get_top_ranking(row):
-                        ranked = row.sort_values(ascending=False)
-                        return " > ".join(
-                            [
-                                f"{idx.replace('score_', '')}({val:.2f})"
-                                for idx, val in ranked.iloc[:3].items()
-                            ]
-                        )
-
-                    batch_df["emotion_ranking"] = six_scores.apply(
-                        get_top_ranking, axis=1
+                    batch_df = data_processor.add_emotion_summary_columns(
+                        batch_df, MAIN_EMOTIONS_JP
                     )
 
                     buffer_rows.append(batch_df)

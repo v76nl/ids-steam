@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pandas as pd
 
 
@@ -60,3 +61,26 @@ def apply_japanese_filter(reviews_df):
         & (kana_density_ratio >= 0.05)
     )
     return is_japanese_mask
+
+
+def add_emotion_summary_columns(df, emotions):
+    # score_<感情> 列 (回帰モデルの感情強度) から構成比・第1位感情・上位3感情を算出
+    score_cols = [f"score_{e}" for e in emotions]
+    scores = df[score_cols].to_numpy(dtype=float)
+
+    # 回帰値は負になり得るため、0未満を0として構成比を計算する
+    clipped = np.clip(scores, 0, None)
+    row_sums = clipped.sum(axis=1, keepdims=True)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ratios = np.where(row_sums > 0, clipped / row_sums * 100, np.nan)
+    for i, emotion in enumerate(emotions):
+        df[f"ratio_{emotion}_pct"] = np.round(ratios[:, i], 1)
+
+    order = np.argsort(-scores, axis=1, kind="stable")
+    names = np.array(emotions)
+    df["primary_emotion"] = names[order[:, 0]]
+    df["emotion_ranking"] = [
+        " > ".join(f"{names[j]}({row[j]:.2f})" for j in idx[:3])
+        for row, idx in zip(scores, order)
+    ]
+    return df

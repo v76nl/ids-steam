@@ -33,6 +33,7 @@ ids-steam
 ├── 06_analyze_genre_playtime_correlations.py - Step 4-2: ジャンル別の相関分析
 ├── 07_analyze_frequent_words.py        - Step 5: 頻出語 (複合名詞および形容詞原形) の抽出・パーセンテージ算出
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
+├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
 ├── analysis_report.md                  - 各種分析結果・知見をまとめたレポート
 └── readme.md
@@ -86,7 +87,8 @@ tail -f data/analyze_emotions.log
 | --- | --- |
 | [analysis_report.md](analysis_report.md) | 分析レポートメモ: 感情比較、プレイ時間相関、ジャンル別感情特性、頻出名詞・形容詞分析の総合レポート |
 | `data/japanese_steam_reviews.csv` | 高精度フィルター (※注1) により抽出された日本語レビューデータ |
-| `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (6感情スコア・割合(%)・ランキング) |
+| `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (6感情スコア・割合(%)・ランキング) (※注2) |
+| `data/japanese_steam_reviews_emotions_sigmoid.csv` | 旧版 (sigmoid適用済みスコア) のバックアップ。`09` 実行時に作成 |
 | `data/insights/frequent_nouns.csv` | 頻出名詞 (複合名詞) の抽出結果および出現件数・割合(%) |
 | `data/insights/frequent_adjectives.csv` | 頻出形容詞 (基本形/原形) の抽出結果および出現件数・割合(%) |
 | `data/insights/` | Recommended 比較、プレイ時間帯別、ジャンル別感情相関の集計結果ディレクトリ |
@@ -113,6 +115,10 @@ tail -f data/analyze_emotions.log
   - 連続したひらがな2文字以上を含む
   - かな (ひらがな・カタカナ) の総文字数が10文字以上
   - レビュー全体における「かな密度」が 5% 以上の行を残す
+- 注2：感情スコアの定義 (`03_analyze_emotions.py`, `data_processor.py`)
+  - `score_<感情>`: モデル (`neuralnaut/deberta-wrime-emotions`, 回帰モデル) が出力する感情強度そのもの。負の値もとり得る
+  - `ratio_<感情>_pct`: 0未満を0とみなした6感情の構成比。6感情すべてが0以下のレビューは定義できないため空欄
+  - `primary_emotion`: 6感情のうち強度が最大の感情
 
 ## ゼミVPSのスペック
 
