@@ -61,11 +61,25 @@ def main():
             if is_japanese_mask is not None:
                 japanese_reviews_df = current_reviews_df[is_japanese_mask].copy()
 
+                # かな密度で絞った候補に言語判定をかけ、日本語部分が一定割合以上のものだけ残す
+                japanese_reviews_df["ja_share"] = (
+                    japanese_reviews_df["review"]
+                    .map(data_processor.japanese_share)
+                    .round(3)
+                )
+                japanese_reviews_df = japanese_reviews_df[
+                    japanese_reviews_df["ja_share"]
+                    >= data_processor.JAPANESE_SHARE_THRESHOLD
+                ]
+
                 if not japanese_reviews_df.empty:
                     japanese_reviews_df["appid"] = app_id
                     japanese_reviews_df["game_title"] = meta_info["title"]
                     japanese_reviews_df["genres"] = str(meta_info["genres"])
                     japanese_reviews_df["source_file"] = filename
+                    japanese_reviews_df["ja_share"] = japanese_reviews_df.pop(
+                        "ja_share"
+                    )
 
                     japanese_reviews_df.to_csv(
                         output_csv,

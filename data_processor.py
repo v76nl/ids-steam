@@ -1,7 +1,32 @@
 import json
+from functools import cache
 
 import numpy as np
 import pandas as pd
+from lingua import Language, LanguageDetectorBuilder
+
+# 日本語判定 (Lingua) で、本文中の日本語部分の割合がこれ以上なら日本語レビューとみなす
+JAPANESE_SHARE_THRESHOLD = 0.5
+
+# Steamレビューに現れやすい言語に候補を絞る (候補を絞るほど判定精度が上がる)
+LINGUA_CANDIDATE_LANGUAGES = [
+    Language.JAPANESE,
+    Language.CHINESE,
+    Language.ENGLISH,
+    Language.KOREAN,
+    Language.RUSSIAN,
+    Language.SPANISH,
+    Language.FRENCH,
+    Language.GERMAN,
+    Language.PORTUGUESE,
+    Language.VIETNAMESE,
+    Language.THAI,
+    Language.UKRAINIAN,
+    Language.POLISH,
+    Language.TURKISH,
+    Language.ITALIAN,
+    Language.INDONESIAN,
+]
 
 
 def load_metadata(json_path):
@@ -86,3 +111,28 @@ def add_emotion_summary_columns(df, emotions):
         for row, idx in zip(scores, order)
     ]
     return df
+
+
+@cache
+def _language_detector():
+    return LanguageDetectorBuilder.from_languages(*LINGUA_CANDIDATE_LANGUAGES).build()
+
+
+def japanese_share(text):
+    # 本文を言語ごとの区間に分け、日本語と判定された区間の文字数の割合を返す
+    if not isinstance(text, str):
+        return 0.0
+    normalized = " ".join(text.split())
+    if not normalized:
+        return 0.0
+
+    segments = _language_detector().detect_multiple_languages_of(normalized)
+    total = sum(seg.end_index - seg.start_index for seg in segments)
+    if total == 0:
+        return 0.0
+    japanese = sum(
+        seg.end_index - seg.start_index
+        for seg in segments
+        if seg.language == Language.JAPANESE
+    )
+    return japanese / total

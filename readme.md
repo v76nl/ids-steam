@@ -20,7 +20,7 @@ ids-steam
 │   ├── games.json                      - ゲームメタデータ (23,107件)
 │   ├── steam_data/                     - 解凍後の全レビューCSV
 │   ├── japanese_steam_reviews.csv      - 抽出後の日本語レビューCSV
-│   ├── japanese_steam_reviews_emotions.csv - 全件感情分析結果CSV (25.8万件)
+│   ├── japanese_steam_reviews_emotions.csv - 全件感情分析結果CSV (25.2万件)
 │   ├── japanese_steam_reviews_emotion_sample.csv - サンプル感情分析結果CSV
 │   ├── analyze_emotions.log            - 感情分析の進捗・エラーログ
 │   ├── fps/                            - FPSタイトルに絞った日本語レビュー (感情分析結果付き) とタイトル一覧
@@ -34,6 +34,7 @@ ids-steam
 ├── 07_analyze_frequent_words.py        - Step 5: 頻出語 (複合名詞および形容詞原形) の抽出・パーセンテージ算出
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
+├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
 ├── analysis_report.md                  - 各種分析結果・知見をまとめたレポート
 └── readme.md
@@ -89,10 +90,11 @@ tail -f data/analyze_emotions.log
 | `data/japanese_steam_reviews.csv` | 高精度フィルター (※注1) により抽出された日本語レビューデータ |
 | `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (6感情スコア・割合(%)・ランキング) (※注2) |
 | `data/japanese_steam_reviews_emotions_sigmoid.csv` | 旧版 (sigmoid適用済みスコア) のバックアップ。`09` 実行時に作成 |
+| `data/*_before_langfilter.csv` | 言語判定で除外する前の日本語レビューCSV・感情CSVのバックアップ。`10` 実行時に作成 |
 | `data/insights/frequent_nouns.csv` | 頻出名詞 (複合名詞) の抽出結果および出現件数・割合(%) |
 | `data/insights/frequent_adjectives.csv` | 頻出形容詞 (基本形/原形) の抽出結果および出現件数・割合(%) |
 | `data/insights/` | Recommended 比較、プレイ時間帯別、ジャンル別感情相関の集計結果ディレクトリ |
-| `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,732件 / 377タイトル) |
+| `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
 | `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
 | `data/fps/fps_appids.csv` | 条件に合うタイトル一覧 (FPSタグ順位・上位タグ・日本語レビュー件数) |
 
@@ -111,10 +113,14 @@ tail -f data/analyze_emotions.log
 
 ---
 
-- 注1：日本語判定フィルター (`data_processor.py`)
-  - 連続したひらがな2文字以上を含む
-  - かな (ひらがな・カタカナ) の総文字数が10文字以上
-  - レビュー全体における「かな密度」が 5% 以上の行を残す
+- 注1：日本語判定フィルター (`data_processor.py`)。次の2段階で判定する
+  - 一次フィルター (候補の絞り込み): 次をすべて満たす
+    - 連続したひらがな2文字以上を含む
+    - かな (ひらがな・カタカナ) の総文字数が10文字以上
+    - レビュー全体における「かな密度」が 5% 以上
+  - 二次フィルター (言語判定): 言語判定ライブラリ [Lingua](https://github.com/pemistahl/lingua-py) で本文を言語ごとの区間に分け、日本語と判定された部分の文字数の割合 (`ja_share`) が 0.5 以上の行を残す
+    - かな密度だけでは、日本語が少し混ざった中国語・英語レビューが残り、漢字の多い短い日本語レビューは落ちるため
+    - 候補言語はSteamレビューに現れやすい16言語に絞っている (`LINGUA_CANDIDATE_LANGUAGES`)
 - 注2：感情スコアの定義 (`03_analyze_emotions.py`, `data_processor.py`)
   - `score_<感情>`: モデル (`neuralnaut/deberta-wrime-emotions`, 回帰モデル) が出力する感情強度そのもの。負の値もとり得る
   - `ratio_<感情>_pct`: 0未満を0とみなした6感情の構成比。6感情すべてが0以下のレビューは定義できないため空欄
