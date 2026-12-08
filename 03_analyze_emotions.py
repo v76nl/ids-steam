@@ -146,9 +146,20 @@ class EmotionAnalyzer:
                     buffer_rows.append(batch_df)
 
                 except Exception as e:
+                    # バッチを飛ばすと出力行数と入力位置がずれ、途中再開時に別の行へ
+                    # スコアが付いてしまうため、保存済みの位置で停止する
                     self.logger.error(
-                        f"バッチ [{i}:{batch_end}] 処理中にエラーが発生しました: {e}. スキップして続行します。"
+                        f"バッチ [{i}:{batch_end}] 処理中にエラーが発生しました: {e}. {i} 件目で停止します。"
                     )
+                    if buffer_rows:
+                        pd.concat(buffer_rows, ignore_index=True).to_csv(
+                            output_csv,
+                            mode="a" if not is_first_write else "w",
+                            index=False,
+                            header=is_first_write,
+                            encoding="utf-8-sig",
+                        )
+                    raise
 
                 pbar.update(len(batch_texts))
 
