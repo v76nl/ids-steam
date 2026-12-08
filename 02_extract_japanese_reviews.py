@@ -49,6 +49,8 @@ def main():
 
         # モジュールから安全なCSV読み込み関数を呼び出し
         current_reviews_df = data_processor.read_csv_safely(file_path)
+        if current_reviews_df is None:
+            print(f"警告: '{filename}' を読み込めなかったためスキップします。")
 
         if current_reviews_df is not None and not current_reviews_df.empty:
             current_reviews_df = current_reviews_df.dropna(subset=["review"])

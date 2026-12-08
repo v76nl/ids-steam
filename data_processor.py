@@ -28,8 +28,10 @@ def load_metadata(json_path):
 
 def read_csv_safely(file_path, encodings_to_try=None):
     # 複数の文字コードを試してデータフレームを安全に読み込む
+    # ISO-8859-1等の1バイト文字コードはどんなバイト列も読めてしまい、
+    # 日本語が文字化けしたまま通るため候補に入れない (読めなければNoneを返す)
     if encodings_to_try is None:
-        encodings_to_try = ["utf-8", "ISO-8859-1", "cp1252", "utf-8-sig"]
+        encodings_to_try = ["utf-8-sig", "cp932"]
 
     for encoding_type in encodings_to_try:
         try:
