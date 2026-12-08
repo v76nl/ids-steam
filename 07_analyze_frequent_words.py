@@ -45,43 +45,40 @@ def extract_unique_words(text: str, tagger: MeCab.Tagger) -> tuple[set[str], set
     adjectives = set()
     current_compound = []
 
-    try:
-        node = tagger.parseToNode(text)
-        while node:
-            if not node.surface:
-                node = node.next
-                continue
-
-            features = node.feature.split(",")
-            pos = features[0]
-            pos_detail = features[1] if len(features) > 1 else ""
-
-            if pos == "名詞" and pos_detail not in ["代名詞", "数詞"]:
-                current_compound.append(node.surface)
-            else:
-                if current_compound:
-                    compound_word = "".join(current_compound)
-                    if not is_stopword(compound_word):
-                        nouns.add(compound_word)
-                    current_compound = []
-
-                if pos == "形容詞":
-                    base_form = (
-                        features[7]
-                        if len(features) > 7 and features[7] != "*"
-                        else node.surface
-                    )
-                    if not is_stopword(base_form):
-                        adjectives.add(base_form)
-
+    node = tagger.parseToNode(text)
+    while node:
+        if not node.surface:
             node = node.next
+            continue
 
-        if current_compound:
-            compound_word = "".join(current_compound)
-            if not is_stopword(compound_word):
-                nouns.add(compound_word)
-    except Exception:
-        pass
+        features = node.feature.split(",")
+        pos = features[0]
+        pos_detail = features[1] if len(features) > 1 else ""
+
+        if pos == "名詞" and pos_detail not in ["代名詞", "数詞"]:
+            current_compound.append(node.surface)
+        else:
+            if current_compound:
+                compound_word = "".join(current_compound)
+                if not is_stopword(compound_word):
+                    nouns.add(compound_word)
+                current_compound = []
+
+            if pos == "形容詞":
+                base_form = (
+                    features[7]
+                    if len(features) > 7 and features[7] != "*"
+                    else node.surface
+                )
+                if not is_stopword(base_form):
+                    adjectives.add(base_form)
+
+        node = node.next
+
+    if current_compound:
+        compound_word = "".join(current_compound)
+        if not is_stopword(compound_word):
+            nouns.add(compound_word)
 
     return nouns, adjectives
 
@@ -108,7 +105,11 @@ def get_top_df(
         pct_not_rec = round((c / n_not_rec) * 100, 2)
 
         # オッズ比 OR (Rec vs NotRec)
-        or_val = round((a * d) / (b * c), 2) if (b * c) > 0 else 0.0
+        # 0のセルがあるとORが0や無限大になるため、Haldane補正 (全セルに0.5加算) を行う
+        if min(a, b, c, d) == 0:
+            or_val = round(((a + 0.5) * (d + 0.5)) / ((b + 0.5) * (c + 0.5)), 2)
+        else:
+            or_val = round((a * d) / (b * c), 2)
 
         # カイ二乗値 (Chi-squared statistic)
         total = n_all
@@ -155,12 +156,18 @@ def main():
     rec_adjs_counter = Counter()
     not_rec_adjs_counter = Counter()
 
+    # 想定外の評価値は黙って片方の群に入れず、停止して知らせる
+    recommends = df["recommend"].astype(str).str.strip()
+    unexpected = set(recommends) - {"Recommended", "Not Recommended"}
+    if unexpected:
+        raise ValueError(f"recommend列に想定外の値があります: {sorted(unexpected)}")
+
     reviews = df["review"].tolist()
-    recommends = df.get("recommend", pd.Series(["Recommended"] * len(df))).tolist()
+    recommends = recommends.tolist()
 
     total_all = len(df)
-    total_rec = sum(1 for r in recommends if r == "Recommended")
-    total_not_rec = total_all - total_rec
+    total_rec = recommends.count("Recommended")
+    total_not_rec = recommends.count("Not Recommended")
 
     print(
         f"Total reviews: {total_all:,} (Recommended: {total_rec:,}, Not Recommended: {total_not_rec:,})"
