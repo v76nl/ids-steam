@@ -2,8 +2,10 @@ import argparse
 import gc
 import logging
 import os
+import re
 import sys
 
+import numpy as np
 import pandas as pd
 import torch
 from tqdm import tqdm
@@ -30,6 +32,11 @@ MAIN_EMOTIONS_JP = [EMOTION_LABELS_JP[e] for e in EKMAN_EMOTIONS]
 
 # スコアはモデルの全8感情を保存し、構成比・第1位感情はエクマンの6感情で算出する
 ALL_EMOTIONS_JP = list(EMOTION_LABELS_JP.values())
+
+# モデルは128トークン以下のSNS投稿で学習されているため、長いレビューは
+# 文の切れ目で128トークン以下の区間に分けて推論し、トークン数で重み付け平均する
+MODEL_MAX_TOKENS = 128
+SENTENCE_END = re.compile(r"(?<=[。．！？!?\n])")
 
 
 def setup_logger(log_file: str):
@@ -78,20 +85,74 @@ class EmotionAnalyzer:
         self.id2label = self.model.config.id2label
         self.logger.info(f"モデル初期化完了 (使用デバイス: {self.device})")
 
-    def process_batch(self, batch_texts: list) -> list:
-        inputs = self.tokenizer(
-            batch_texts,
-            return_tensors="pt",
-            truncation=True,
-            padding=True,
-            max_length=512,
-        ).to(self.device)
+    def split_into_chunks(self, text: str) -> list[list[int]]:
+        # 全文を一度だけトークン化し (短文は区切らない場合と同じ入力になる)、
+        # 文を順に詰めて区間を作る。1文が上限を超える場合だけトークン単位で切る
+        limit = MODEL_MAX_TOKENS - 2  # [CLS] と [SEP] の分
+        encoded = self.tokenizer(
+            text, add_special_tokens=False, return_offsets_mapping=True
+        )
+        sentence_ends = [m.end() for m in SENTENCE_END.finditer(text)]
+        sentences = []
+        sentence = []
+        boundary = 0
+        for token_id, (_, token_end) in zip(
+            encoded["input_ids"], encoded["offset_mapping"], strict=True
+        ):
+            while boundary < len(sentence_ends) and sentence_ends[boundary] < token_end:
+                boundary += 1
+                if sentence:
+                    sentences.append(sentence)
+                    sentence = []
+            sentence.append(token_id)
+        if sentence:
+            sentences.append(sentence)
+
+        chunks = []
+        current = []
+        for ids in sentences:
+            if current and len(current) + len(ids) > limit:
+                chunks.append(current)
+                current = []
+            while len(ids) > limit:
+                chunks.append(ids[:limit])
+                ids = ids[limit:]
+            current += ids
+        if current or not chunks:
+            chunks.append(current)
+        return chunks
+
+    def process_batch(self, batch_texts: list) -> tuple[list, list]:
+        chunk_inputs = []
+        owners = []
+        weights = []
+        for review_idx, text in enumerate(batch_texts):
+            for chunk in self.split_into_chunks(text):
+                chunk_inputs.append(
+                    [self.tokenizer.cls_token_id, *chunk, self.tokenizer.sep_token_id]
+                )
+                owners.append(review_idx)
+                weights.append(max(len(chunk), 1))
 
         # モデルは回帰 (problem_type=regression) で感情強度を直接出力するため、
         # sigmoid等の活性化関数はかけずに出力値をそのまま使う
-        with torch.no_grad():
-            outputs = self.model(**inputs)
-            scores_batch = outputs.logits.cpu().numpy()
+        chunk_scores = []
+        for start in range(0, len(chunk_inputs), len(batch_texts)):
+            inputs = self.tokenizer.pad(
+                {"input_ids": chunk_inputs[start : start + len(batch_texts)]},
+                return_tensors="pt",
+            ).to(self.device)
+            with torch.no_grad():
+                chunk_scores.append(self.model(**inputs).logits.cpu().numpy())
+        scores = np.vstack(chunk_scores)
+
+        owners = np.array(owners)
+        weights = np.array(weights, dtype=float)
+        weighted_sum = np.zeros((len(batch_texts), scores.shape[1]))
+        np.add.at(weighted_sum, owners, scores * weights[:, None])
+        total_weight = np.bincount(owners, weights=weights, minlength=len(batch_texts))
+        scores_batch = weighted_sum / total_weight[:, None]
+        chunk_counts = np.bincount(owners, minlength=len(batch_texts)).tolist()
 
         results = []
         for scores in scores_batch:
@@ -101,7 +162,7 @@ class EmotionAnalyzer:
                 jp_label = EMOTION_LABELS_JP.get(raw_label, raw_label)
                 record[jp_label] = float(score)
             results.append(record)
-        return results
+        return results, chunk_counts
 
     def analyze_dataframe_incremental(
         self,
@@ -131,8 +192,9 @@ class EmotionAnalyzer:
                 batch_df = df.iloc[i:batch_end].copy()
 
                 try:
-                    scores_records = self.process_batch(batch_texts)
+                    scores_records, chunk_counts = self.process_batch(batch_texts)
                     scores_df = pd.DataFrame(scores_records)
+                    batch_df["n_chunks"] = chunk_counts
 
                     for emotion in ALL_EMOTIONS_JP:
                         batch_df[f"score_{emotion}"] = scores_df[emotion].values.round(

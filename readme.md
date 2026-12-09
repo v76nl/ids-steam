@@ -90,6 +90,7 @@ tail -f data/analyze_emotions.log
 | `data/japanese_steam_reviews.csv` | 高精度フィルター (※注1) により抽出された日本語レビューデータ |
 | `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (8感情スコア・6感情の割合(%)・ランキング) (※注2) |
 | `data/japanese_steam_reviews_emotions_sigmoid.csv` | 旧版 (sigmoid適用済みスコア) のバックアップ。`09` 実行時に作成 |
+| `data/japanese_steam_reviews_emotions_maxlen512.csv` | 512トークンまで一括入力していた旧版の感情分析結果のバックアップ (感度分析用) |
 | `data/*_before_langfilter.csv` | 言語判定で除外する前の日本語レビューCSV・感情CSVのバックアップ。`10` 実行時に作成 |
 | `data/insights/frequent_nouns.csv` | 頻出名詞 (複合名詞) の抽出結果および出現件数・割合(%) |
 | `data/insights/frequent_adjectives.csv` | 頻出形容詞 (基本形/原形) の抽出結果および出現件数・割合(%) |
@@ -124,6 +125,8 @@ tail -f data/analyze_emotions.log
 - 注2：感情スコアの定義 (`03_analyze_emotions.py`, `data_processor.py`)
   - `score_<感情>`: モデル (`neuralnaut/deberta-wrime-emotions`, 回帰モデル) が出力する感情強度そのもの。負の値もとり得る
     - モデルが出力する8感情 (エクマンの6感情 + 期待・信頼) をすべて保存する
+    - モデルは128トークン以下の短文 (WRIME) で学習されているため、長いレビューは文の切れ目で128トークン以下の区間に分けて推論し、区間のトークン数で重み付け平均する。区間数は `n_chunks` 列
+    - 出力は WRIME の強度 (0: なし〜3: 強) を3で割った値
   - `ratio_<感情>_pct`: 0未満を0とみなした6感情 (期待・信頼を除く) の構成比。6感情すべてが0以下のレビューは定義できないため空欄
   - `primary_emotion`: 6感情のうち強度が最大の感情
 
