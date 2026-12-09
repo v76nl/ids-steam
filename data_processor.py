@@ -8,6 +8,11 @@ from lingua import Language, LanguageDetectorBuilder
 # 日本語判定 (Lingua) で、本文中の日本語部分の割合がこれ以上なら日本語レビューとみなす
 JAPANESE_SHARE_THRESHOLD = 0.5
 
+# 感情スコアは WRIME の強度 (0: なし〜3: 強) を3で割った値。どの感情も
+# 四捨五入すると0 (元の尺度で0.5未満) になるレビューを「感情なし」とする
+NEUTRAL_MAX_SCORE = 0.5 / 3
+NEUTRAL_LABEL = "なし"
+
 # Steamレビューに現れやすい言語に候補を絞る (候補を絞るほど判定精度が上がる)
 LINGUA_CANDIDATE_LANGUAGES = [
     Language.JAPANESE,
@@ -94,18 +99,22 @@ def add_emotion_summary_columns(df, emotions):
     # score_<感情> 列 (回帰モデルの感情強度) から構成比・第1位感情・上位3感情を算出
     score_cols = [f"score_{e}" for e in emotions]
     scores = df[score_cols].to_numpy(dtype=float)
+    is_neutral = scores.max(axis=1) < NEUTRAL_MAX_SCORE
 
-    # 回帰値は負になり得るため、0未満を0として構成比を計算する
+    # 回帰値は負になり得るため、0未満を0として構成比を計算する。
+    # 感情なしの行は構成比に意味がないため空欄にする
     clipped = np.clip(scores, 0, None)
     row_sums = clipped.sum(axis=1, keepdims=True)
     with np.errstate(invalid="ignore", divide="ignore"):
-        ratios = np.where(row_sums > 0, clipped / row_sums * 100, np.nan)
+        ratios = np.where(
+            (row_sums > 0) & ~is_neutral[:, None], clipped / row_sums * 100, np.nan
+        )
     for i, emotion in enumerate(emotions):
         df[f"ratio_{emotion}_pct"] = np.round(ratios[:, i], 1)
 
     order = np.argsort(-scores, axis=1, kind="stable")
     names = np.array(emotions)
-    df["primary_emotion"] = names[order[:, 0]]
+    df["primary_emotion"] = np.where(is_neutral, NEUTRAL_LABEL, names[order[:, 0]])
     df["emotion_ranking"] = [
         " > ".join(f"{names[j]}({row[j]:.2f})" for j in idx[:3])
         for row, idx in zip(scores, order)
