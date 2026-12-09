@@ -28,6 +28,9 @@ EMOTION_LABELS_JP = {
 
 MAIN_EMOTIONS_JP = [EMOTION_LABELS_JP[e] for e in EKMAN_EMOTIONS]
 
+# スコアはモデルの全8感情を保存し、構成比・第1位感情はエクマンの6感情で算出する
+ALL_EMOTIONS_JP = list(EMOTION_LABELS_JP.values())
+
 
 def setup_logger(log_file: str):
     logger = logging.getLogger("EmotionAnalyzer")
@@ -131,13 +134,10 @@ class EmotionAnalyzer:
                     scores_records = self.process_batch(batch_texts)
                     scores_df = pd.DataFrame(scores_records)
 
-                    for emotion in MAIN_EMOTIONS_JP:
-                        if emotion in scores_df.columns:
-                            batch_df[f"score_{emotion}"] = scores_df[
-                                emotion
-                            ].values.round(4)
-                        else:
-                            batch_df[f"score_{emotion}"] = 0.0
+                    for emotion in ALL_EMOTIONS_JP:
+                        batch_df[f"score_{emotion}"] = scores_df[emotion].values.round(
+                            4
+                        )
 
                     batch_df = data_processor.add_emotion_summary_columns(
                         batch_df, MAIN_EMOTIONS_JP
@@ -187,7 +187,7 @@ class EmotionAnalyzer:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Steam日本語レビュー 6感情分析スクリプト (VPS長時間バッチ対応版)"
+        description="Steam日本語レビュー 感情分析スクリプト (長時間バッチ対応版)"
     )
     parser.add_argument(
         "sample_size",

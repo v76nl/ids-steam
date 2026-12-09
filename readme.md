@@ -27,7 +27,7 @@ ids-steam
 │   └── insights/                       - Recommended比較・プレイ時間・ジャンル別感情分析・頻出語集計CSV
 ├── 01_download_data.py                 - Step 1: データ自動取得・解凍スクリプト
 ├── 02_extract_japanese_reviews.py      - Step 2: 日本語レビュー抽出・集約処理
-├── 03_analyze_emotions.py              - Step 3: 6感情分析処理 (OOM防止追記保存・途中再開レジューム・nohup対応)
+├── 03_analyze_emotions.py              - Step 3: 感情分析処理 (OOM防止追記保存・途中再開レジューム・nohup対応)
 ├── 04_analyze_review_correlations.py   - Step 4: Recommended/Not Recommended比較・プレイ時間別感情相関の集計
 ├── 05_analyze_genre_emotions.py        - Step 3-2: ジャンル別の感情抽出
 ├── 06_analyze_genre_playtime_correlations.py - Step 4-2: ジャンル別の相関分析
@@ -48,13 +48,13 @@ ids-steam
 | --- | --- | --- |
 | **Step 1** | `uv run 01_download_data.py` | Mendeleyからデータのダウンロードおよび解凍を実行 (初回のみ) |
 | **Step 2** | `uv run 02_extract_japanese_reviews.py` | 全レビューCSVから日本語レビューを抽出して `japanese_steam_reviews.csv` へ保存 |
-| **Step 3** | `uv run 03_analyze_emotions.py` | `japanese_steam_reviews.csv` の全件に対して6感情分析を実行 |
+| **Step 3** | `uv run 03_analyze_emotions.py` | `japanese_steam_reviews.csv` の全件に対して感情分析を実行 (CUDA対応GPUがあれば自動で使用。GPUなしのVPSでは約30時間) |
 | **Step 3-2**| `uv run 05_analyze_genre_emotions.py` | ゲームジャンル別の感情プロファイルおよび評価構成の集計分析 |
 | **Step 4** | `uv run 04_analyze_review_correlations.py` | Recommended / Not Recommended の感情比較およびプレイ時間別感情相関の定量分析 |
 | **Step 4-2**| `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 |
 | **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出 |
 | **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
-| (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して6感情分析を実行 |
+| (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
 
@@ -88,7 +88,7 @@ tail -f data/analyze_emotions.log
 | --- | --- |
 | [analysis_report.md](analysis_report.md) | 分析レポートメモ: 感情比較、プレイ時間相関、ジャンル別感情特性、頻出名詞・形容詞分析の総合レポート |
 | `data/japanese_steam_reviews.csv` | 高精度フィルター (※注1) により抽出された日本語レビューデータ |
-| `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (6感情スコア・割合(%)・ランキング) (※注2) |
+| `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (8感情スコア・6感情の割合(%)・ランキング) (※注2) |
 | `data/japanese_steam_reviews_emotions_sigmoid.csv` | 旧版 (sigmoid適用済みスコア) のバックアップ。`09` 実行時に作成 |
 | `data/*_before_langfilter.csv` | 言語判定で除外する前の日本語レビューCSV・感情CSVのバックアップ。`10` 実行時に作成 |
 | `data/insights/frequent_nouns.csv` | 頻出名詞 (複合名詞) の抽出結果および出現件数・割合(%) |
@@ -123,7 +123,8 @@ tail -f data/analyze_emotions.log
     - 候補言語はSteamレビューに現れやすい16言語に絞っている (`LINGUA_CANDIDATE_LANGUAGES`)
 - 注2：感情スコアの定義 (`03_analyze_emotions.py`, `data_processor.py`)
   - `score_<感情>`: モデル (`neuralnaut/deberta-wrime-emotions`, 回帰モデル) が出力する感情強度そのもの。負の値もとり得る
-  - `ratio_<感情>_pct`: 0未満を0とみなした6感情の構成比。6感情すべてが0以下のレビューは定義できないため空欄
+    - モデルが出力する8感情 (エクマンの6感情 + 期待・信頼) をすべて保存する
+  - `ratio_<感情>_pct`: 0未満を0とみなした6感情 (期待・信頼を除く) の構成比。6感情すべてが0以下のレビューは定義できないため空欄
   - `primary_emotion`: 6感情のうち強度が最大の感情
 
 ## ゼミVPSのスペック
