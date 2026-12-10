@@ -4,6 +4,8 @@ import re
 
 import pandas as pd
 
+import stats_utils
+
 # 6つの主要感情
 MAIN_EMOTIONS = ["喜び", "悲しみ", "怒り", "恐怖", "驚き", "嫌悪"]
 EMOTION_RATIO_COLS = [f"ratio_{e}_pct" for e in MAIN_EMOTIONS]
@@ -81,7 +83,43 @@ def analyze_genre_emotions(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
     print("\n--- 2. 主要ジャンル別 第1位感情 (primary_emotion) 分布(%) ---")
     print(primary_dist.to_string())
 
-    return summary_df, primary_dist
+    stats_df = genre_emotion_stats(df_clean, df_top_genres, summary_df.index)
+    print("\n--- 3. ジャンル別 感情割合の信頼区間と推薦率調整済み平均 ---")
+    print(stats_df.to_string())
+
+    return summary_df, primary_dist, stats_df
+
+
+def genre_emotion_stats(df_clean, df_top_genres, genres):
+    # ジャンル間の感情の差には Recommended 割合の差がそのまま表れるため、
+    # おすすめ別の平均を全体の Recommended 割合で重み付けし直した値も出す (直接標準化)。
+    # 1レビューが複数ジャンルに属するため、ジャンル間の値は独立ではない
+    is_rec_all = df_clean["recommend"] == "Recommended"
+    overall_rec_rate = is_rec_all.mean()
+    records = []
+    for genre in genres:
+        genre_df = df_top_genres[df_top_genres["parsed_genres"] == genre]
+        is_rec = genre_df["recommend"] == "Recommended"
+        for emotion, ratio_col in zip(MAIN_EMOTIONS, EMOTION_RATIO_COLS, strict=True):
+            mean, low, high = stats_utils.cluster_bootstrap_mean_ci(
+                genre_df[ratio_col], genre_df["appid"]
+            )
+            adjusted = (
+                overall_rec_rate * genre_df.loc[is_rec, ratio_col].mean()
+                + (1 - overall_rec_rate) * genre_df.loc[~is_rec, ratio_col].mean()
+            )
+            records.append(
+                {
+                    "ジャンル": genre,
+                    "感情": emotion,
+                    "タイトル数": genre_df["appid"].nunique(),
+                    "平均割合(%)": round(mean, 2),
+                    "95%CI下限": round(low, 2),
+                    "95%CI上限": round(high, 2),
+                    "推薦率調整済み平均(%)": round(adjusted, 2),
+                }
+            )
+    return pd.DataFrame(records).set_index(["ジャンル", "感情"])
 
 
 def main():
@@ -97,7 +135,10 @@ def main():
     df = pd.read_csv(input_csv)
     print(f"読込完了: 全 {len(df):,} 件")
 
-    genre_summary, genre_primary_dist = analyze_genre_emotions(df)
+    genre_summary, genre_primary_dist, genre_stats = analyze_genre_emotions(df)
+    genre_stats.to_csv(
+        os.path.join(output_dir, "genre_emotion_stats.csv"), encoding="utf-8-sig"
+    )
 
     genre_summary.to_csv(
         os.path.join(output_dir, "genre_emotion_summary.csv"), encoding="utf-8-sig"

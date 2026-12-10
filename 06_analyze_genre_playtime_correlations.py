@@ -4,6 +4,8 @@ import re
 
 import pandas as pd
 
+import stats_utils
+
 MAIN_EMOTIONS = ["喜び", "悲しみ", "怒り", "恐怖", "驚き", "嫌悪"]
 EMOTION_RATIO_COLS = [f"ratio_{e}_pct" for e in MAIN_EMOTIONS]
 
@@ -55,15 +57,25 @@ def analyze_genre_playtime_correlations(df: pd.DataFrame) -> pd.DataFrame:
             "中央値時間(h)": median_playtime,
         }
 
-        # 6感情それぞれの順位相関 (Spearman)
+        # 6感情それぞれの順位相関 (Spearman) と95%信頼区間
         for emotion in MAIN_EMOTIONS:
-            ratio_col = f"ratio_{emotion}_pct"
-            spearman_corr = genre_df["playtime"].rank().corr(genre_df[ratio_col].rank())
-            record[f"{emotion} (Spearman)"] = round(spearman_corr, 4)
+            rho, low, high, p_value, _ = stats_utils.spearman_with_ci(
+                genre_df["playtime"], genre_df[f"ratio_{emotion}_pct"]
+            )
+            records.append(
+                {
+                    **record,
+                    "感情": emotion,
+                    "順位相関 (Spearman)": round(rho, 4),
+                    "95%CI下限": round(low, 4),
+                    "95%CI上限": round(high, 4),
+                    "p値": p_value,
+                }
+            )
 
-        records.append(record)
-
-    corr_df = pd.DataFrame(records).set_index("ジャンル")
+    corr_df = pd.DataFrame(records).set_index(["ジャンル", "感情"])
+    # ジャンル×感情の多数の検定を同時に行うため Holm 法で補正する
+    corr_df["p値 (Holm補正)"] = stats_utils.holm_adjust(corr_df["p値"])
 
     print("\n--- 主要ジャンル別 プレイ時間 vs 6感情順位相関 (Spearman) ---")
     print(corr_df.to_string())

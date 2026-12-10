@@ -2,6 +2,8 @@ import os
 
 import pandas as pd
 
+import stats_utils
+
 # 6つの主要感情
 MAIN_EMOTIONS = ["喜び", "悲しみ", "怒り", "恐怖", "驚き", "嫌悪"]
 EMOTION_RATIO_COLS = [f"ratio_{e}_pct" for e in MAIN_EMOTIONS]
@@ -43,7 +45,41 @@ def analyze_recommendation_comparison(
     print("\n--- 2. おすすめ別 主要感情 (primary_emotion) 出現頻度(%) ---")
     print(primary_dist.to_string())
 
-    return summary_df, primary_dist
+    chi2, p_value, dof, cramers_v = stats_utils.chi_square_cramers_v(
+        pd.crosstab(df_clean["recommend_clean"], df_clean["primary_emotion"])
+    )
+    print(
+        f"カイ二乗検定: χ²={chi2:,.0f} (自由度 {dof}), p={p_value:.3g}, "
+        f"クラメールのV={cramers_v:.3f}"
+    )
+
+    # 1-3. 感情ごとの差の検定・効果量・信頼区間
+    records = []
+    is_rec = df_clean["recommend_clean"] == "Recommended"
+    for emotion, ratio_col in zip(MAIN_EMOTIONS, EMOTION_RATIO_COLS, strict=True):
+        record = {"感情": emotion}
+        for label, mask in [("Rec", is_rec), ("NotRec", ~is_rec)]:
+            mean, low, high = stats_utils.cluster_bootstrap_mean_ci(
+                df_clean.loc[mask, ratio_col], df_clean.loc[mask, "appid"]
+            )
+            record[f"{label}平均"] = round(mean, 2)
+            record[f"{label}_95%CI下限"] = round(low, 2)
+            record[f"{label}_95%CI上限"] = round(high, 2)
+        r, p = stats_utils.mann_whitney_effect(
+            df_clean.loc[is_rec, ratio_col], df_clean.loc[~is_rec, ratio_col]
+        )
+        record["効果量r (Rec−NotRec)"] = round(r, 3)
+        record["p値"] = p
+        records.append(record)
+    tests_df = pd.DataFrame(records).set_index("感情")
+    tests_df["p値 (Holm補正)"] = stats_utils.holm_adjust(tests_df["p値"])
+
+    print(
+        "\n--- 3. おすすめ別 感情割合の差 (ゲーム単位ブートストラップ95%CI・Mann-Whitney) ---"
+    )
+    print(tests_df.to_string())
+
+    return summary_df, primary_dist, tests_df
 
 
 def analyze_playtime_correlations(
@@ -61,22 +97,35 @@ def analyze_playtime_correlations(
     df_play = df_play.dropna(subset=["playtime"])
     df_play = df_play[df_play["playtime"] >= 0]
 
-    # 2-1. プレイ時間の相関係数 (Pearson & Spearman)
+    # 2-1. プレイ時間との順位相関。プレイ時間は外れ値が極端なため Spearman を使う。
+    # Recommended かどうかがプレイ時間と感情の両方に関わるため、おすすめ別にも求める
+    recommend = df_play["recommend"].astype(str).str.strip()
+    subsets = [
+        ("全体", df_play),
+        ("Recommended", df_play[recommend == "Recommended"]),
+        ("Not Recommended", df_play[recommend == "Not Recommended"]),
+    ]
     corr_records = []
-    for emotion in MAIN_EMOTIONS:
-        ratio_col = f"ratio_{emotion}_pct"
-        pearson_ratio = df_play["playtime"].corr(df_play[ratio_col], method="pearson")
-        spearman_ratio = df_play["playtime"].rank().corr(df_play[ratio_col].rank())
-        corr_records.append(
-            {
-                "感情": emotion,
-                "相関係数 (Pearson)": round(pearson_ratio, 4),
-                "順位相関 (Spearman)": round(spearman_ratio, 4),
-            }
-        )
+    for subset_name, subset in subsets:
+        for emotion in MAIN_EMOTIONS:
+            rho, low, high, p_value, n = stats_utils.spearman_with_ci(
+                subset["playtime"], subset[f"ratio_{emotion}_pct"]
+            )
+            corr_records.append(
+                {
+                    "対象": subset_name,
+                    "感情": emotion,
+                    "件数": n,
+                    "順位相関 (Spearman)": round(rho, 4),
+                    "95%CI下限": round(low, 4),
+                    "95%CI上限": round(high, 4),
+                    "p値": p_value,
+                }
+            )
 
-    corr_df = pd.DataFrame(corr_records).set_index("感情")
-    print("\n--- 1. プレイ時間と感情割合(%)の相関係数 ---")
+    corr_df = pd.DataFrame(corr_records).set_index(["対象", "感情"])
+    corr_df["p値 (Holm補正)"] = stats_utils.holm_adjust(corr_df["p値"])
+    print("\n--- 1. プレイ時間と感情割合(%)の順位相関 ---")
     print(corr_df.to_string())
 
     # 2-2. プレイ時間のバケット分け集計
@@ -117,12 +166,15 @@ def main():
     print(f"読込完了: 全 {len(df):,} 件")
 
     # 分析1: おすすめ比較
-    rec_summary, primary_dist = analyze_recommendation_comparison(df)
+    rec_summary, primary_dist, rec_tests = analyze_recommendation_comparison(df)
     rec_summary.to_csv(
         os.path.join(output_dir, "recommend_ratio_summary.csv"), encoding="utf-8-sig"
     )
     primary_dist.to_csv(
         os.path.join(output_dir, "recommend_primary_dist.csv"), encoding="utf-8-sig"
+    )
+    rec_tests.to_csv(
+        os.path.join(output_dir, "recommend_emotion_tests.csv"), encoding="utf-8-sig"
     )
 
     # 分析2: プレイ時間相関

@@ -36,6 +36,7 @@ ids-steam
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
+├── stats_utils.py                      - 検定・信頼区間・効果量・多重比較補正の共通モジュール (※注3)
 ├── analysis_report.md                  - 各種分析結果・知見をまとめたレポート
 └── readme.md
 ```
@@ -95,6 +96,8 @@ tail -f data/analyze_emotions.log
 | `data/insights/frequent_nouns.csv` | 頻出名詞 (複合名詞) の抽出結果および出現件数・割合(%) |
 | `data/insights/frequent_adjectives.csv` | 頻出形容詞 (基本形/原形) の抽出結果および出現件数・割合(%) |
 | `data/insights/` | Recommended 比較、プレイ時間帯別、ジャンル別感情相関の集計結果ディレクトリ |
+| `data/insights/recommend_emotion_tests.csv` | Recommended / Not Recommended 間の感情割合の差 (95%CI・効果量・Holm補正p値) |
+| `data/insights/genre_emotion_stats.csv` | ジャンル別の感情割合 (95%CI・推薦率調整済み平均) |
 | `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
 | `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
 | `data/fps/fps_appids.csv` | 条件に合うタイトル一覧 (FPSタグ順位・上位タグ・日本語レビュー件数) |
@@ -129,6 +132,12 @@ tail -f data/analyze_emotions.log
     - 出力は WRIME の強度 (0: なし〜3: 強) を3で割った値
   - `ratio_<感情>_pct`: 0未満を0とみなした6感情 (期待・信頼を除く) の構成比。感情なしのレビューは空欄
   - `primary_emotion`: 6感情のうち強度が最大の感情。6感情すべてが元の尺度で0.5未満 (四捨五入で「なし」、正規化後 1/6 未満) のレビューは `なし` (`NEUTRAL_MAX_SCORE`)
+- 注3：統計処理 (`stats_utils.py`)
+  - 同じゲームのレビューは似た傾向を持ち独立ではないため、平均の95%信頼区間はゲーム (appid) 単位で再標本化するブートストラップ (1,000回) で求める
+  - 件数が多くp値はほぼすべて極小になるため、差の大きさは効果量で判断する。Recommended / Not Recommended の比較は Mann-Whitney 検定と順位双列相関 r、第1位感情の分布はカイ二乗検定とクラメールのV
+  - プレイ時間は外れ値が極端なため Spearman の順位相関のみを使い、95%信頼区間は Fisher の z 変換で求める。Recommended かどうかがプレイ時間と感情の両方に関わるため、おすすめ別にも算出する
+  - 同時に行う検定の p 値は Holm 法で補正する
+  - ジャンル間の比較には Recommended 割合の差がそのまま表れるため、おすすめ別の平均を全体の Recommended 割合で重み付けし直した推薦率調整済み平均 (直接標準化) も出す。1レビューが複数ジャンルに属するため、ジャンル間の値は独立ではない
 
 ## ゼミVPSのスペック
 
