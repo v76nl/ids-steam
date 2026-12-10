@@ -7,6 +7,9 @@ import pandas as pd
 import unidic_lite
 from tqdm import tqdm
 
+NEGATION_LEMMAS = {"無い", "ない", "ぬ", "ず"}
+SKIP_PARTICLES = {"は", "も"}
+
 
 def is_stopword(word: str) -> bool:
     stopwords = {
@@ -35,6 +38,24 @@ def is_stopword(word: str) -> bool:
         return True
 
     return bool(re.match(r"^[0-9０-９]+$", word))
+
+
+def is_negated(node) -> bool:
+    # 「良くない」「面白くはない」のように、直後 (「は」「も」を1つまで挟む) が否定かを見る
+    nxt = node.next
+    if nxt and nxt.surface in SKIP_PARTICLES:
+        nxt = nxt.next
+    if not nxt or not nxt.surface:
+        return False
+    features = nxt.feature.split(",")
+    return len(features) > 7 and features[7] in NEGATION_LEMMAS
+
+
+def negated_form(base_form: str) -> str:
+    # 「面白い」→「面白くない」。い形容詞以外は語の後ろに「ない」を付ける
+    if base_form.endswith("い"):
+        return base_form[:-1] + "くない"
+    return base_form + "ない"
 
 
 def extract_unique_words(text: str, tagger: MeCab.Tagger) -> tuple[set[str], set[str]]:
@@ -71,7 +92,11 @@ def extract_unique_words(text: str, tagger: MeCab.Tagger) -> tuple[set[str], set
                     else node.surface
                 )
                 if not is_stopword(base_form):
-                    adjectives.add(base_form)
+                    # 「面白くない」を「面白い」と数えると評価が逆になるため、否定の形は別の語にする
+                    if is_negated(node):
+                        adjectives.add(negated_form(base_form))
+                    else:
+                        adjectives.add(base_form)
 
         node = node.next
 

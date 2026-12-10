@@ -32,7 +32,7 @@ ids-steam
 ├── 04_analyze_review_correlations.py   - Step 4: Recommended/Not Recommended比較・プレイ時間別感情相関の集計
 ├── 05_analyze_genre_emotions.py        - Step 3-2: ジャンル別の感情抽出
 ├── 06_analyze_genre_playtime_correlations.py - Step 4-2: ジャンル別の相関分析 (全体・推薦の有無別)
-├── 07_analyze_frequent_words.py        - Step 5: 頻出語 (複合名詞および形容詞原形) の抽出・パーセンテージ算出
+├── 07_analyze_frequent_words.py        - Step 5: 頻出語 (複合名詞および形容詞原形、否定形は別の語) の抽出・パーセンテージ算出
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
@@ -62,7 +62,7 @@ ids-steam
 | **Step 3-2**| `uv run 05_analyze_genre_emotions.py` | ゲームジャンル別の感情プロファイルおよび評価構成の集計分析 |
 | **Step 4** | `uv run 04_analyze_review_correlations.py` | Recommended / Not Recommended の感情比較およびプレイ時間別感情相関の定量分析 |
 | **Step 4-2**| `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 (全体と、Recommended / Not Recommended 別) |
-| **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出 |
+| **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出。「面白くない」のような否定形は「面白い」と別の語として数える |
 | **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
 | **FPS分析** | `uv run 12_analyze_fps_reviews.py` | FPSのレビューを FPS以外のAction と比べ、プレイ時間との相関・タイトル別の感情・頻出語を集計して `data/fps/insights/` へ保存 (FPS抽出の後に実行) |
 | **語の文脈** | `uv run 13_analyze_word_contexts.py` | 「期待」「チーター」「起動」「金」の本文での用法の分類と、「良い」「面白い」などが否定の形で使われる割合を `data/insights/` へ保存 (FPS抽出の後に実行) |

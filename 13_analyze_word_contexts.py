@@ -1,3 +1,4 @@
+import importlib
 import os
 import re
 
@@ -5,6 +6,8 @@ import MeCab
 import pandas as pd
 import unidic_lite
 from tqdm import tqdm
+
+frequent_words = importlib.import_module("07_analyze_frequent_words")
 
 ALL_EMOTIONS_CSV = "data/japanese_steam_reviews_emotions.csv"
 FPS_EMOTIONS_CSV = "data/fps/japanese_fps_reviews_emotions.csv"
@@ -83,9 +86,6 @@ WORD_USAGES = {
     },
 }
 
-NEGATION_LEMMAS = {"無い", "ない", "ぬ", "ず"}
-SKIP_PARTICLES = {"は", "も", "で"}
-
 
 def classify(text, word_config):
     # レビュー中の該当語のうち、最初に用法が判定できた出現を採る
@@ -151,18 +151,6 @@ def word_usage_tables(datasets):
     return pd.DataFrame(summary_rows), pd.DataFrame(example_rows)
 
 
-def is_negated(node):
-    # 「良くない」「良くはない」のように、直後 (助詞を1つまで挟む) が否定かを見る
-    nxt = node.next
-    if nxt and nxt.surface in SKIP_PARTICLES:
-        nxt = nxt.next
-    if not nxt or not nxt.surface:
-        return False
-    features = nxt.feature.split(",")
-    lemma = features[7] if len(features) > 7 else ""
-    return lemma in NEGATION_LEMMAS
-
-
 def negated_adjective_table(df, lemmas):
     # 単語単位の集計では「良くない」も「良い」と数えるため、否定を伴う割合を確かめる
     tagger = MeCab.Tagger(f"-d {unidic_lite.DICDIR}")
@@ -176,7 +164,7 @@ def negated_adjective_table(df, lemmas):
             features = node.feature.split(",")
             if features[0] == "形容詞" and len(features) > 7 and features[7] in found:
                 state = found[features[7]]
-                if is_negated(node):
+                if frequent_words.is_negated(node):
                     state[1] = True
                 else:
                     state[0] = True
