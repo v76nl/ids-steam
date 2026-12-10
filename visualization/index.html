@@ -62,11 +62,13 @@
 <script>
   // 11_prepare_visualization_data.py が集計CSVをここに埋め込む
   const DASHBOARD_DATA = {
- "recommend_emotions": "emotion,rec_mean,rec_lo,rec_hi,notrec_mean,notrec_lo,notrec_hi,effect_r\n喜び,42.61,42.25,42.96,9.59,9.37,9.84,0.825\n悲しみ,15.42,15.26,15.59,30.23,30.03,30.43,-0.736\n怒り,2.82,2.76,2.87,11.21,11.03,11.39,-0.762\n恐怖,9.59,9.47,9.71,14.81,14.69,14.91,-0.563\n驚き,23.86,23.76,23.96,17.01,16.87,17.15,0.599\n嫌悪,5.7,5.61,5.79,17.14,16.98,17.32,-0.804\n",
- "primary_emotion": "emotion,rec_pct,notrec_pct\n喜び,73.73,7.24\n悲しみ,18.82,79.83\n怒り,0.1,0.94\n恐怖,0.1,0.08\n驚き,5.84,4.85\n嫌悪,0.6,6.41\nなし,0.81,0.65\n",
- "playtime_corr": "subset,emotion,n,rho,lo,hi,p_holm\nall,喜び,250411,0.0314,0.0275,0.0353,7.91e-55\nall,悲しみ,250411,-0.0277,-0.0316,-0.0238,8.19e-43\nall,怒り,250411,0.0205,0.0166,0.0244,5.73e-24\nall,恐怖,250411,-0.011,-0.0149,-0.007,1.7e-07\nall,驚き,250411,-0.0506,-0.0545,-0.0467,1.09e-140\nall,嫌悪,250411,0.0015,-0.0024,0.0055,0.724\nrec,喜び,189194,-0.0303,-0.0348,-0.0258,5.51e-39\nrec,悲しみ,189194,0.0517,0.0472,0.0562,5.87e-111\nrec,怒り,189194,0.077,0.0725,0.0814,3.79e-245\nrec,恐怖,189194,0.0335,0.029,0.038,3.82e-47\nrec,驚き,189194,-0.1061,-0.1106,-0.1017,0.0\nrec,嫌悪,189194,0.0603,0.0558,0.0648,1.44e-150\nnotrec,喜び,61217,0.0109,0.003,0.0188,0.0213\nnotrec,悲しみ,61217,-0.1196,-0.1274,-0.1118,1.01e-192\nnotrec,怒り,61217,0.1119,0.1041,0.1198,1.05e-168\nnotrec,恐怖,61217,0.0037,-0.0042,0.0116,0.724\nnotrec,驚き,61217,-0.0744,-0.0823,-0.0665,7.05e-75\nnotrec,嫌悪,61217,0.0855,0.0776,0.0933,1.39e-98\n",
- "genre_emotions": "genre,emotion,reviews,titles,rec_rate,mean,lo,hi,adjusted,overall\nAction,喜び,134645,5606,70.4,32.34,31.35,33.25,34.01,34.54\nAction,悲しみ,134645,5606,70.4,19.9,19.52,20.3,19.17,19.04\nAction,怒り,134645,5606,70.4,5.57,5.3,5.86,5.14,4.87\nAction,恐怖,134645,5606,70.4,11.23,11.05,11.43,10.98,10.87\nAction,驚き,134645,5606,70.4,21.6,21.35,21.83,21.94,22.18\nAction,嫌悪,134645,5606,70.4,9.35,8.99,9.74,8.76,8.5\nIndie,喜び,129539,9056,82.1,37.16,36.62,37.74,34.99,34.54\nIndie,悲しみ,129539,9056,82.1,17.93,17.67,18.18,18.96,19.04\nIndie,怒り,129539,9056,82.1,3.99,3.87,4.11,4.5,4.87\nIndie,恐怖,129539,9056,82.1,10.68,10.53,10.82,11.03,10.87\nIndie,驚き,129539,9056,82.1,22.74,22.58,22.9,22.31,22.18\nIndie,嫌悪,129539,9056,82.1,7.5,7.33,7.67,8.22,8.5\nAdventure,喜び,110259,5758,76.5,34.94,34.1,35.75,34.65,34.54\nAdventure,悲しみ,110259,5758,76.5,18.9,18.53,19.28,19.03,19.04\nAdventure,怒り,110259,5758,76.5,4.67,4.45,4.91,4.74,4.87\nAdventure,恐怖,110259,5758,76.5,10.7,10.51,10.89,10.75,10.87\nAdventure,驚き,110259,5758,76.5,22.5,22.26,22.74,22.44,22.18\nAdventure,嫌悪,110259,5758,76.5,8.3,8.01,8.6,8.4,8.5\nRPG,喜び,83505,3056,74.3,33.35,32.44,34.36,33.78,34.54\nRPG,悲しみ,83505,3056,74.3,19.8,19.35,20.21,19.61,19.04\nRPG,怒り,83505,3056,74.3,5.12,4.89,5.34,5.01,4.87\nRPG,恐怖,83505,3056,74.3,11.05,10.81,11.26,10.98,10.87\nRPG,驚き,83505,3056,74.3,21.85,21.64,22.07,21.94,22.18\nRPG,嫌悪,83505,3056,74.3,8.82,8.5,9.11,8.67,8.5\nSimulation,喜び,60544,3525,77.0,33.7,32.77,34.62,33.27,34.54\nSimulation,悲しみ,60544,3525,77.0,19.52,19.14,19.94,19.72,19.04\nSimulation,怒り,60544,3525,77.0,4.8,4.54,5.08,4.91,4.87\nSimulation,恐怖,60544,3525,77.0,11.48,11.28,11.7,11.55,10.87\nSimulation,驚き,60544,3525,77.0,21.89,21.63,22.19,21.81,22.18\nSimulation,嫌悪,60544,3525,77.0,8.61,8.29,8.93,8.75,8.5\nCasual,喜び,59333,5161,81.6,37.82,36.79,38.72,35.8,34.54\nCasual,悲しみ,59333,5161,81.6,17.74,17.32,18.17,18.69,19.04\nCasual,怒り,59333,5161,81.6,3.98,3.74,4.26,4.45,4.87\nCasual,恐怖,59333,5161,81.6,10.41,10.21,10.61,10.74,10.87\nCasual,驚き,59333,5161,81.6,22.66,22.42,22.91,22.27,22.18\nCasual,嫌悪,59333,5161,81.6,7.39,7.07,7.73,8.05,8.5\nStrategy,喜び,49137,2619,78.0,34.26,33.32,35.16,33.52,34.54\nStrategy,悲しみ,49137,2619,78.0,19.35,18.97,19.74,19.69,19.04\nStrategy,怒り,49137,2619,78.0,4.72,4.46,5.02,4.9,4.87\nStrategy,恐怖,49137,2619,78.0,11.44,11.24,11.64,11.55,10.87\nStrategy,驚き,49137,2619,78.0,21.74,21.44,21.98,21.59,22.18\nStrategy,嫌悪,49137,2619,78.0,8.48,8.16,8.84,8.74,8.5\nFree To Play,喜び,29125,1764,63.1,31.97,29.43,34.88,36.19,34.54\nFree To Play,悲しみ,29125,1764,63.1,19.7,18.56,20.68,17.91,19.04\nFree To Play,怒り,29125,1764,63.1,6.17,5.21,7.04,5.02,4.87\nFree To Play,恐怖,29125,1764,63.1,11.18,10.67,11.59,10.55,10.87\nFree To Play,驚き,29125,1764,63.1,20.84,20.09,21.71,21.71,22.18\nFree To Play,嫌悪,29125,1764,63.1,10.14,8.93,11.22,8.62,8.5\nEarly Access,喜び,25393,1304,74.8,33.02,31.87,34.19,33.3,34.54\nEarly Access,悲しみ,25393,1304,74.8,19.78,19.26,20.27,19.65,19.04\nEarly Access,怒り,25393,1304,74.8,5.04,4.77,5.33,4.97,4.87\nEarly Access,恐怖,25393,1304,74.8,11.95,11.7,12.2,11.91,10.87\nEarly Access,驚き,25393,1304,74.8,21.38,21.07,21.73,21.43,22.18\nEarly Access,嫌悪,25393,1304,74.8,8.83,8.43,9.23,8.73,8.5\nMassively Multiplayer,喜び,10089,349,58.4,28.28,26.52,30.27,33.83,34.54\nMassively Multiplayer,悲しみ,10089,349,58.4,21.6,20.69,22.39,19.23,19.04\nMassively Multiplayer,怒り,10089,349,58.4,6.71,6.27,7.13,5.29,4.87\nMassively Multiplayer,恐怖,10089,349,58.4,12.42,12.06,12.79,11.61,10.87\nMassively Multiplayer,驚き,10089,349,58.4,19.98,19.55,20.38,20.96,22.18\nMassively Multiplayer,嫌悪,10089,349,58.4,11.01,10.4,11.57,9.08,8.5\nSports,喜び,6100,474,67.8,32.27,28.94,35.61,34.94,34.54\nSports,悲しみ,6100,474,67.8,19.8,18.38,21.22,18.64,19.04\nSports,怒り,6100,474,67.8,5.63,4.77,6.46,4.93,4.87\nSports,恐怖,6100,474,67.8,11.19,10.57,11.77,10.79,10.87\nSports,驚き,6100,474,67.8,21.8,21.09,22.58,22.33,22.18\nSports,嫌悪,6100,474,67.8,9.31,8.1,10.45,8.37,8.5\nRacing,喜び,4108,399,68.3,31.26,29.2,33.47,33.63,34.54\nRacing,悲しみ,4108,399,68.3,20.3,19.24,21.26,19.2,19.04\nRacing,怒り,4108,399,68.3,5.51,4.92,6.08,4.91,4.87\nRacing,恐怖,4108,399,68.3,11.44,11.12,11.78,11.1,10.87\nRacing,驚き,4108,399,68.3,22.29,21.8,22.82,22.77,22.18\nRacing,嫌悪,4108,399,68.3,9.2,8.46,9.93,8.39,8.5\nUtilities,喜び,400,67,82.2,43.37,36.23,48.44,40.46,34.54\nUtilities,悲しみ,400,67,82.2,14.6,12.16,17.7,16.04,19.04\nUtilities,怒り,400,67,82.2,3.27,2.36,4.71,3.84,4.87\nUtilities,恐怖,400,67,82.2,9.15,7.81,10.69,9.7,10.87\nUtilities,驚き,400,67,82.2,24.01,22.95,25.11,23.51,22.18\nUtilities,嫌悪,400,67,82.2,5.6,4.27,7.47,6.45,8.5\nAnimation & Modeling,喜び,396,46,82.1,42.58,36.67,47.2,39.97,34.54\nAnimation & Modeling,悲しみ,396,46,82.1,14.99,12.72,17.77,16.27,19.04\nAnimation & Modeling,怒り,396,46,82.1,3.33,2.43,4.55,3.86,4.87\nAnimation & Modeling,恐怖,396,46,82.1,9.03,8.09,10.3,9.55,10.87\nAnimation & Modeling,驚き,396,46,82.1,24.42,23.58,25.14,23.95,22.18\nAnimation & Modeling,嫌悪,396,46,82.1,5.64,4.39,7.17,6.4,8.5\nDesign & Illustration,喜び,317,46,88.6,45.76,42.1,49.37,40.19,34.54\nDesign & Illustration,悲しみ,317,46,88.6,13.02,11.04,14.6,15.69,19.04\nDesign & Illustration,怒り,317,46,88.6,2.73,2.32,3.34,3.86,4.87\nDesign & Illustration,恐怖,317,46,88.6,8.27,7.2,9.51,9.39,10.87\nDesign & Illustration,驚き,317,46,88.6,25.44,24.94,26.12,24.46,22.18\nDesign & Illustration,嫌悪,317,46,88.6,4.78,3.94,5.62,6.41,8.5\n",
- "adjectives": "word,reviews,rec_pct,notrec_pct,odds_ratio\n無い,120772,45.79,54.25,0.71\n良い,105903,43.27,37.93,1.25\n面白い,51886,21.65,17.18,1.33\n楽しい,40488,17.96,10.1,1.95\n多い,38218,14.1,18.37,0.73\n欲しい,31569,13.07,10.79,1.24\n高い,25885,10.53,9.41,1.13\n悪い,25375,8.11,16.09,0.46\n強い,24575,9.7,9.87,0.98\n少ない,21069,7.88,9.81,0.79\n難しい,19042,8.27,5.3,1.61\n可愛い,15877,7.53,2.47,3.21\n凄い,13903,5.91,4.28,1.4\n長い,12810,4.75,6.07,0.77\n早い,11534,4.55,4.64,0.98\n素晴らしい,11100,5.1,2.24,2.34\n大きい,10237,4.04,4.1,0.99\n旨い,9064,3.94,2.51,1.59\n細かい,7769,3.29,2.42,1.37\n低い,7765,2.72,4.18,0.64\n新しい,7371,3.05,2.53,1.21\n嬉しい,7266,3.49,1.0,3.58\n酷い,6692,1.34,6.72,0.19\n近い,6022,2.52,1.97,1.28\n短い,5740,2.36,2.01,1.18\n遅い,5582,1.77,3.59,0.48\n安い,5372,2.25,1.75,1.29\n広い,5297,2.06,2.21,0.93\n弱い,5197,1.86,2.69,0.69\n厳しい,4962,1.9,2.17,0.87\n",
+ "valence_primary": "group,category,pct,detail\nRecommended,喜び,73.73,喜び 73.7%\nRecommended,否定的,19.52,悲しみ 18.8% / 怒り 0.1% / 嫌悪 0.6%\nRecommended,恐怖・驚き,5.94,恐怖 0.1% / 驚き 5.8%\nRecommended,なし,0.81,なし 0.8%\nNot Recommended,喜び,7.24,喜び 7.2%\nNot Recommended,否定的,87.18,悲しみ 79.8% / 怒り 0.9% / 嫌悪 6.4%\nNot Recommended,恐怖・驚き,4.93,恐怖 0.1% / 驚き 4.8%\nNot Recommended,なし,0.65,なし 0.7%\n",
+ "valence_playtime": "subset,measure,n,rho,lo,hi\nall,喜び,250411,0.0314,0.0275,0.0353\nall,否定的,250411,-0.0071,-0.011,-0.0032\nrec,喜び,189194,-0.0303,-0.0348,-0.0258\nrec,否定的,189194,0.0614,0.0569,0.0659\nnotrec,喜び,61217,0.0109,0.003,0.0188\nnotrec,否定的,61217,0.0317,0.0238,0.0396\n",
+ "genre_negative": "group,reviews,titles,rec_rate,raw,adjusted,overall\nAction,134645,5606,70.4,34.82,33.07,32.41\nIndie,129539,9056,82.1,29.42,31.68,32.41\nAdventure,110259,5758,76.5,31.87,32.17,32.41\nRPG,83505,3056,74.3,33.74,33.29,32.41\nSimulation,60544,3525,77.0,32.93,33.38,32.41\nCasual,59333,5161,81.6,29.11,31.19,32.41\nStrategy,49137,2619,78.0,32.55,33.33,32.41\nFree To Play,29125,1764,63.1,36.01,31.55,32.41\nEarly Access,25393,1304,74.8,33.65,33.35,32.41\nMassively Multiplayer,10089,349,58.4,39.32,33.6,32.41\nSports,6100,474,67.8,34.74,31.94,32.41\nRacing,4108,399,68.3,35.01,32.5,32.41\nUtilities,400,67,82.2,23.47,26.33,32.41\nAnimation & Modeling,396,46,82.1,23.96,26.53,32.41\nDesign & Illustration,317,46,88.6,20.53,25.96,32.41\n",
+ "adjectives": "word,negated,reviews,rec_pct,notrec_pct,odds_ratio\n無い,0,120772,45.79,54.25,0.71\n良い,0,105903,43.27,37.93,1.25\n面白い,0,51886,21.65,17.18,1.33\n楽しい,0,40488,17.96,10.1,1.95\n多い,0,38218,14.1,18.37,0.73\n欲しい,0,31569,13.07,10.79,1.24\n高い,0,25885,10.53,9.41,1.13\n悪い,0,25375,8.11,16.09,0.46\n強い,0,24575,9.7,9.87,0.98\n少ない,0,21069,7.88,9.81,0.79\n難しい,0,19042,8.27,5.3,1.61\n可愛い,0,15877,7.53,2.47,3.21\n凄い,0,13903,5.91,4.28,1.4\n長い,0,12810,4.75,6.07,0.77\n早い,0,11534,4.55,4.64,0.98\n素晴らしい,0,11100,5.1,2.24,2.34\n大きい,0,10237,4.04,4.1,0.99\n旨い,0,9064,3.94,2.51,1.59\n細かい,0,7769,3.29,2.42,1.37\n低い,0,7765,2.72,4.18,0.64\n新しい,0,7371,3.05,2.53,1.21\n嬉しい,0,7266,3.49,1.0,3.58\n酷い,0,6692,1.34,6.72,0.19\n近い,0,6022,2.52,1.97,1.28\n短い,0,5740,2.36,2.01,1.18\n遅い,0,5582,1.77,3.59,0.48\n安い,0,5372,2.25,1.75,1.29\n広い,0,5297,2.06,2.21,0.93\n弱い,0,5197,1.86,2.69,0.69\n厳しい,0,4962,1.9,2.17,0.87\n面白くない,1,4406,0.84,4.56,0.18\n悪くない,1,3593,1.26,1.94,0.64\n良くない,1,3345,1.12,1.97,0.56\n高くない,1,1818,0.85,0.33,2.54\n難しくない,1,1801,0.87,0.22,4.08\n多くない,1,1327,0.57,0.37,1.54\n楽しくない,1,1306,0.25,1.36,0.18\n",
+ "fps_negative": "group,reviews,titles,rec_rate,raw,adjusted,overall\n全体,252363,13200,75.6,32.41,32.41,32.41\nFPS以外のAction,122219,5234,71.1,34.54,32.99,32.41\nFPS,12426,372,64.2,37.61,33.92,32.41\nFPS (基本無料),1894,32,50.2,42.44,33.67,32.41\nFPS (有料),10532,340,66.8,36.75,33.91,32.41\n",
+ "validation_agreement": "rater,unit,subset,n,accuracy,kappa\nclaude,7 区分,all,200,70.2,0.448\nclaude,7 区分,rec,100,78.0,0.218\nclaude,7 区分,notrec,100,46.0,0.119\nclaude,肯定・否定,all,200,81.0,0.619\nclaude,肯定・否定,rec,100,79.0,0.25\nclaude,肯定・否定,notrec,100,87.0,0.148\n",
+ "validation_distribution": "label,model,human\n喜び,5,2\n悲しみ,82,44\n怒り,1,22\n恐怖,0,0\n驚き,3,0\n嫌悪,9,26\nなし,0,6\n",
  "length_sensitivity": "chunks,n,agree_pct,max_512,max_chunked\n1,145177,100.0,0.501,0.501\n2,45252,93.1,0.472,0.43\n3–4,35582,87.6,0.431,0.383\n5–8,18647,61.7,0.36,0.35\n9+,7705,48.2,0.352,0.322\n"
 };
 
@@ -104,7 +106,8 @@
   .sv {
     --sv-accent: #b0174f;
     --sv-slate: #7d8a9c;
-    --sv-neutral: #efefef;
+    --sv-mid: #c4c8cf;
+    --sv-light: #e8e8e8;
     display: flex;
     flex-direction: column;
     gap: var(--cds-gap-xl);
@@ -112,7 +115,7 @@
     color: var(--color-fg);
   }
   @media (prefers-color-scheme: dark) {
-    .sv { --sv-accent: #f0609a; --sv-slate: #5f6a7a; --sv-neutral: #383838; }
+    .sv { --sv-accent: #f0609a; --sv-slate: #5f6a7a; --sv-mid: #4a4f57; --sv-light: #2c2c2c; }
   }
   .sv-lead {
     margin: 0;
@@ -140,6 +143,8 @@
     word-break: auto-phrase;
     text-wrap: balance;
   }
+  .sv-sub { margin-top: var(--cds-gap-md); }
+  .sv-section h3 { margin: 0; font-size: var(--cds-font-size-body, 14px); font-weight: var(--cds-font-weight-medium); line-height: 1.5; word-break: auto-phrase; }
   .sv-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); word-break: auto-phrase; }
   .sv-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin: 0; padding: 0; list-style: none; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
   .sv-legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -147,7 +152,9 @@
   .sv-key--accent { background: var(--sv-accent); }
   .sv-key--slate { background: var(--sv-slate); }
   .sv-key--ring { border: 2px solid var(--color-fg); }
-  .sv-key--ramp { width: 72px; height: 8px; border-radius: 0; background: linear-gradient(90deg, var(--sv-slate), var(--sv-neutral), var(--sv-accent)); }
+  .sv-key--mid { background: var(--sv-mid); }
+  .sv-key--light { background: var(--sv-light); border: 1px solid var(--color-border-line); }
+  .sv-key--line { width: 0; height: 12px; border-radius: 0; border-left: 1px dashed var(--cds-chart-reference); }
   .sv-chart { position: relative; width: 100%; }
   .sv-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   .sv-chart text { font-family: var(--font-anthropic-sans); }
@@ -174,64 +181,39 @@
   .sv-tip dl { display: grid; grid-template-columns: auto auto; gap: 2px var(--cds-gap-md); margin: 0; }
   .sv-tip dt { color: var(--cds-text-secondary); }
   .sv-tip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  .sv-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
-  .sv-seg button {
-    padding: 4px 12px;
-    font: inherit;
-    font-size: var(--cds-font-size-caption);
-    color: var(--color-fg-muted);
-    background: transparent;
-    border: 0;
-    border-radius: max(0px, calc(var(--cds-radius) - 2px));
-    cursor: pointer;
-  }
-  .sv-seg button[aria-pressed="true"] { color: var(--color-bg); background: var(--color-fg); }
-  .sv-seg button:focus-visible { outline: 2px solid var(--sv-accent); outline-offset: 1px; }
   .sv-error { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 </style>
 
 <div class="sv">
   <p class="sv-lead" id="lead">
-    Not Recommended のレビューでは悲しみが 1 位の感情になる割合が
-    <span class="sv-num" data-draw="lead-sad" data-source="primary_emotion" data-field="notrec_pct" data-where="emotion=悲しみ">—</span>%、
-    Recommended では喜びが
-    <span class="sv-num" data-draw="lead-joy" data-source="primary_emotion" data-field="rec_pct" data-where="emotion=喜び">—</span>%。
-    プレイ時間やジャンルによる違いは、推薦の有無による違いよりずっと小さい。
+    Not Recommended のレビューでは
+    <span class="sv-num" data-draw="lead-neg">—</span>% で否定的な感情（悲しみ・怒り・嫌悪）が 1 位になり、
+    Recommended では
+    <span class="sv-num" data-draw="lead-joy">—</span>% で喜びが 1 位になる。
+    プレイ時間・ジャンル・FPS かどうかによる違いは、推薦の有無による違いよりずっと小さく、多くは推薦率の違いで説明できる。
   </p>
 
-  <section class="sv-section" id="recommend">
+  <section class="sv-section" id="valence">
     <div class="sv-head">
       <div>
-        <h2>推薦するかどうかで、感情の構成は大きく分かれる</h2>
-        <p class="sv-note">6 感情の構成比の平均（%）。r は順位双列相関で、1 に近いほど Recommended で多い</p>
+        <h2>1 位の感情は、推薦するかどうかでほぼ決まる</h2>
+        <p class="sv-note">レビューごとに最も強い感情の分布（%）。感情モデルは悲しみ・怒り・嫌悪の区別が苦手なため、まとめて「否定的」とした</p>
       </div>
       <ul class="sv-legend">
-        <li><span class="sv-key sv-key--accent"></span>Recommended</li>
-        <li><span class="sv-key sv-key--slate"></span>Not Recommended</li>
+        <li><span class="sv-key sv-key--accent"></span>喜び</li>
+        <li><span class="sv-key sv-key--slate"></span>否定的</li>
+        <li><span class="sv-key sv-key--mid"></span>恐怖・驚き</li>
+        <li><span class="sv-key sv-key--light"></span>なし</li>
       </ul>
     </div>
-    <div class="sv-chart dash-skeleton" style="min-height: 250px" data-draw="recommend" data-source="recommend_emotions"></div>
-  </section>
-
-  <section class="sv-section" id="primary">
-    <div class="sv-head">
-      <div>
-        <h2>1 位の感情は、推薦なら喜び、非推薦なら悲しみ</h2>
-        <p class="sv-note">レビューごとに最も強い感情の分布（%）。どの感情も弱いレビューは「なし」</p>
-      </div>
-      <ul class="sv-legend">
-        <li><span class="sv-key sv-key--accent"></span>Recommended</li>
-        <li><span class="sv-key sv-key--slate"></span>Not Recommended</li>
-      </ul>
-    </div>
-    <div class="sv-chart dash-skeleton" style="min-height: 280px" data-draw="primary" data-source="primary_emotion"></div>
+    <div class="sv-chart dash-skeleton" style="min-height: 120px" data-draw="valence" data-source="valence_primary"></div>
   </section>
 
   <section class="sv-section" id="playtime">
     <div class="sv-head">
       <div>
-        <h2>プレイ時間との相関はごく弱く、推薦の有無で分けると向きが逆になる</h2>
-        <p class="sv-note">プレイ時間と感情の構成比の順位相関と 95% 信頼区間</p>
+        <h2>プレイ時間との相関はごく弱く、推薦の有無で分けると向きが変わる</h2>
+        <p class="sv-note">プレイ時間と感情の構成比の順位相関と 95% 信頼区間。否定的は悲しみ・怒り・嫌悪の構成比の合計</p>
       </div>
       <ul class="sv-legend">
         <li><span class="sv-key sv-key--ring"></span>全体</li>
@@ -239,40 +221,73 @@
         <li><span class="sv-key sv-key--slate"></span>Not Recommended</li>
       </ul>
     </div>
-    <div class="sv-chart dash-skeleton" style="min-height: 300px" data-draw="playtime" data-source="playtime_corr"></div>
+    <div class="sv-chart dash-skeleton" style="min-height: 140px" data-draw="playtime" data-source="valence_playtime"></div>
   </section>
 
   <section class="sv-section" id="genre">
     <div class="sv-head">
       <div>
-        <h2>ジャンルによる違いの一部は、推薦率の違いで説明できる</h2>
-        <p class="sv-note">ジャンル別の構成比の平均（%）。色は全体平均との差</p>
+        <h2>ジャンルによる違いの多くは、推薦率の違い</h2>
+        <p class="sv-note">否定的な感情（悲しみ・怒り・嫌悪）の構成比の平均（%）。推薦率をそろえると、ジャンル間の差は縮む</p>
       </div>
-      <div>
-        <div class="sv-seg" role="group" aria-label="表示する値">
-          <button type="button" data-heat-mode="raw" aria-pressed="true">実測</button>
-          <button type="button" data-heat-mode="adjusted" aria-pressed="false">推薦率で調整</button>
-        </div>
-        <ul class="sv-legend">
-          <li>低い<span class="sv-key sv-key--ramp"></span>高い</li>
-        </ul>
-      </div>
+      <ul class="sv-legend">
+        <li><span class="sv-key sv-key--slate"></span>実測</li>
+        <li><span class="sv-key sv-key--ring"></span>推薦率で調整</li>
+        <li><span class="sv-key sv-key--line"></span>全体平均</li>
+      </ul>
     </div>
-    <div class="sv-chart dash-skeleton" style="min-height: 440px" data-draw="genre-heat" data-source="genre_emotions"></div>
+    <div class="sv-chart dash-skeleton" style="min-height: 440px" data-draw="genre" data-source="genre_negative"></div>
+  </section>
+
+  <section class="sv-section" id="fps">
+    <div class="sv-head">
+      <div>
+        <h2>FPS が否定的に見えるのは、推薦しない人が多いため</h2>
+        <p class="sv-note">否定的な感情の構成比の平均（%）。推薦率をそろえると、FPS 以外の Action とほとんど変わらない</p>
+      </div>
+      <ul class="sv-legend">
+        <li><span class="sv-key sv-key--slate"></span>実測</li>
+        <li><span class="sv-key sv-key--ring"></span>推薦率で調整</li>
+        <li><span class="sv-key sv-key--line"></span>全体平均</li>
+      </ul>
+    </div>
+    <div class="sv-chart dash-skeleton" style="min-height: 180px" data-draw="fps" data-source="fps_negative"></div>
   </section>
 
   <section class="sv-section" id="words">
     <div class="sv-head">
       <div>
         <h2>推薦レビューに多い形容詞、非推薦レビューに多い形容詞</h2>
-        <p class="sv-note">出現レビュー数が多い 30 語のオッズ比（対数目盛）。右に伸びるほど Recommended で多い</p>
+        <p class="sv-note">出現レビュー数が多い 30 語と、1,000 件以上に出る否定の形のオッズ比（対数目盛）。右に伸びるほど Recommended で多い</p>
       </div>
       <ul class="sv-legend">
         <li><span class="sv-key sv-key--accent"></span>Recommended で多い</li>
         <li><span class="sv-key sv-key--slate"></span>Not Recommended で多い</li>
+        <li><span class="sv-key sv-key--ring"></span>否定の形</li>
       </ul>
     </div>
-    <div class="sv-chart dash-skeleton" style="min-height: 640px" data-draw="words" data-source="adjectives"></div>
+    <div class="sv-chart dash-skeleton" style="min-height: 760px" data-draw="words" data-source="adjectives"></div>
+  </section>
+
+  <section class="sv-section" id="validation">
+    <div class="sv-head">
+      <div>
+        <h2>感情モデルは、肯定か否定かはおおむね正しく判定できる</h2>
+        <p class="sv-note">無作為に選んだ 200 件で、人手（Claude）の判定とモデルの 1 位の感情が一致した割合。全体は実際の推薦率で重み付け</p>
+      </div>
+    </div>
+    <div class="sv-chart dash-skeleton" style="min-height: 100px" data-draw="agreement" data-source="validation_agreement"></div>
+    <div class="sv-head sv-sub">
+      <div>
+        <h3>否定的なレビューは、ほとんど悲しみと判定される</h3>
+        <p class="sv-note">Not Recommended 100 件の 1 位の感情（件）</p>
+      </div>
+      <ul class="sv-legend">
+        <li><span class="sv-key sv-key--accent"></span>モデル</li>
+        <li><span class="sv-key sv-key--slate"></span>人手の判定</li>
+      </ul>
+    </div>
+    <div class="sv-chart dash-skeleton" style="min-height: 260px" data-draw="label-dist" data-source="validation_distribution"></div>
   </section>
 
   <section class="sv-section" id="length">
@@ -382,138 +397,101 @@
         .call((g) => g.select('.domain').remove());
     }
 
-    return { f1, f2, fInt, rows, css, svg, textWidth, tip, show, hide, bar, xAxis, heatMode: 'raw' };
+    return { f1, f2, fInt, rows, css, svg, textWidth, tip, show, hide, bar, xAxis };
   })();
 </script>
 
 <script>
-  for (const btn of document.querySelectorAll('[data-heat-mode]')) {
-    btn.addEventListener('click', () => {
-      SV.heatMode = btn.dataset.heatMode;
-      for (const b of document.querySelectorAll('[data-heat-mode]')) {
-        b.setAttribute('aria-pressed', String(b === btn));
-      }
-      dash.draw('genre-heat');
-    });
-  }
-
-  for (const [name, field, emotion] of [['lead-sad', 'notrec_pct', '悲しみ'], ['lead-joy', 'rec_pct', '喜び']]) {
+  for (const [name, group, category] of [['lead-neg', 'Not Recommended', '否定的'], ['lead-joy', 'Recommended', '喜び']]) {
     dash.draw(name, (el) => {
-      const d = dash.data('primary_emotion');
-      const row = d.status === 'ok' ? d.data.find((r) => r.emotion === emotion) : null;
-      el.textContent = row ? row[field] : '—';
+      const d = dash.data('valence_primary');
+      const row = d.status === 'ok' ? d.data.find((r) => r.group === group && r.category === category) : null;
+      el.textContent = row ? SV.f1(+row.pct) : '—';
     });
   }
 
-  dash.draw('recommend', (el) => {
-    const data = SV.rows(el, 'recommend_emotions');
+  dash.draw('valence', (el) => {
+    const data = SV.rows(el, 'valence_primary');
     if (!data) return;
     el.replaceChildren();
+    const groups = [...new Set(data.map((d) => d.group))];
+    const fills = {
+      喜び: ['var(--sv-accent)', '#ffffff'],
+      否定的: ['var(--sv-slate)', '#ffffff'],
+      '恐怖・驚き': ['var(--sv-mid)', 'var(--color-fg)'],
+      なし: ['var(--sv-light)', 'var(--color-fg)'],
+    };
     const W = Math.max(320, el.clientWidth);
-    const rowH = 40;
+    const barH = 30;
+    const rowH = 46;
     const bottom = 28;
-    const plotH = data.length * rowH;
-    const s = SV.svg(el, W, plotH + bottom, 'Recommended と Not Recommended の 6 感情構成比の平均と 95% 信頼区間');
-    const left = SV.textWidth(s, data.map((d) => d.emotion), 'sv-label') + 16;
-    const right = SV.textWidth(s, data.map((d) => `r = ${SV.f2(+d.effect_r)}`), 'sv-value') + 20;
-    const max = d3.max(data, (d) => Math.max(+d.rec_hi, +d.notrec_hi));
-    const x = d3.scaleLinear().domain([0, Math.ceil(max / 10) * 10]).range([left, W - right]);
-    const y = d3.scaleBand().domain(data.map((d) => d.emotion)).range([0, plotH]);
-    const ticks = x.ticks(Math.max(2, Math.floor((W - left - right) / 80)));
-    SV.xAxis(s, x, ticks, plotH, (d) => `${d}%`);
-    const accent = 'var(--sv-accent)';
-    const slate = 'var(--sv-slate)';
+    const plotH = groups.length * rowH;
+    const s = SV.svg(el, W, plotH + bottom, 'Recommended と Not Recommended の 1 位の感情の分布（喜び・否定的・恐怖と驚き・なし）');
+    const left = SV.textWidth(s, groups, 'sv-label') + 16;
+    const x = d3.scaleLinear().domain([0, 100]).range([left, W - 4]);
+    const y = d3.scaleBand().domain(groups).range([0, plotH]);
+    SV.xAxis(s, x, [0, 25, 50, 75, 100], plotH, (d) => `${d}%`);
     const tip = SV.tip(el);
-    const g = s.append('g').selectAll('g').data(data).join('g')
-      .attr('transform', (d) => `translate(0,${y(d.emotion) + y.bandwidth() / 2})`);
-    g.append('rect').attr('class', 'sv-hit').attr('x', 0).attr('y', -rowH / 2).attr('width', W).attr('height', rowH)
-      .on('pointermove', (ev, d) => SV.show(el, tip, ev, d.emotion, [
-        ['Recommended', `${SV.f1(+d.rec_mean)}%（${SV.f1(+d.rec_lo)}–${SV.f1(+d.rec_hi)}）`],
-        ['Not Recommended', `${SV.f1(+d.notrec_mean)}%（${SV.f1(+d.notrec_lo)}–${SV.f1(+d.notrec_hi)}）`],
-        ['効果量 r', SV.f2(+d.effect_r)],
-      ]))
-      .on('pointerleave', () => SV.hide(tip));
-    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('dy', '0.35em').text((d) => d.emotion);
-    g.append('text').attr('class', 'sv-value').attr('x', W).attr('text-anchor', 'end').attr('dy', '0.35em')
-      .text((d) => `r = ${SV.f2(+d.effect_r)}`);
-    g.append('line').attr('x1', (d) => x(+d.notrec_mean)).attr('x2', (d) => x(+d.rec_mean))
-      .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 2).attr('pointer-events', 'none');
-    for (const [k, c] of [['notrec', slate], ['rec', accent]]) {
-      g.append('line').attr('x1', (d) => x(+d[`${k}_lo`])).attr('x2', (d) => x(+d[`${k}_hi`]))
-        .style('stroke', c).attr('stroke-width', 2).attr('pointer-events', 'none');
-      g.append('circle').attr('cx', (d) => x(+d[`${k}_mean`])).attr('r', 5)
-        .style('fill', c).style('stroke', 'var(--color-bg)').attr('stroke-width', 2).attr('pointer-events', 'none');
-      g.append('text').attr('class', 'sv-value').attr('text-anchor', 'middle').attr('y', -11)
-        .attr('x', (d) => x(+d[`${k}_mean`])).attr('pointer-events', 'none').text((d) => SV.f1(+d[`${k}_mean`]));
-    }
-  });
-
-  dash.draw('primary', (el) => {
-    const data = SV.rows(el, 'primary_emotion');
-    if (!data) return;
-    el.replaceChildren();
-    const W = Math.max(320, el.clientWidth);
-    const barH = 10;
-    const rowH = 2 * barH + 2 + 16;
-    const bottom = 28;
-    const plotH = data.length * rowH;
-    const s = SV.svg(el, W, plotH + bottom, 'Recommended と Not Recommended の 1 位の感情の分布');
-    const left = SV.textWidth(s, data.map((d) => d.emotion), 'sv-label') + 16;
-    const right = SV.textWidth(s, ['100.0'], 'sv-value') + 12;
-    const x = d3.scaleLinear().domain([0, 100]).range([left, W - right]);
-    const y = d3.scaleBand().domain(data.map((d) => d.emotion)).range([0, plotH]);
-    SV.xAxis(s, x, x.ticks(Math.max(2, Math.floor((W - left - right) / 80))), plotH, (d) => `${d}%`);
-    const tip = SV.tip(el);
-    const g = s.append('g').selectAll('g').data(data).join('g')
-      .attr('transform', (d) => `translate(0,${y(d.emotion) + (rowH - 2 * barH - 2) / 2})`);
-    g.append('rect').attr('class', 'sv-hit').attr('x', 0).attr('y', -(rowH - 2 * barH - 2) / 2).attr('width', W).attr('height', rowH)
-      .on('pointermove', (ev, d) => SV.show(el, tip, ev, d.emotion, [
-        ['Recommended', `${SV.f1(+d.rec_pct)}%`],
-        ['Not Recommended', `${SV.f1(+d.notrec_pct)}%`],
-      ]))
-      .on('pointerleave', () => SV.hide(tip));
-    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('y', barH + 1).attr('dy', '0.35em').text((d) => d.emotion);
-    for (const [k, c, off] of [['rec_pct', 'var(--sv-accent)', 0], ['notrec_pct', 'var(--sv-slate)', barH + 2]]) {
-      g.append('path').attr('d', (d) => SV.bar(x(0), x(+d[k]), off, barH)).style('fill', c).attr('pointer-events', 'none');
-      g.append('text').attr('class', 'sv-value').attr('x', (d) => x(+d[k]) + 6).attr('y', off + barH / 2).attr('dy', '0.35em')
-        .attr('pointer-events', 'none').text((d) => SV.f1(+d[k]));
+    for (const group of groups) {
+      const g = s.append('g').attr('transform', `translate(0,${y(group) + (rowH - barH) / 2})`);
+      g.append('text').attr('class', 'sv-label').attr('x', 0).attr('y', barH / 2).attr('dy', '0.35em').text(group);
+      let acc = 0;
+      for (const d of data.filter((r) => r.group === group)) {
+        const x0 = x(acc);
+        acc += +d.pct;
+        const x1 = x(acc);
+        const [fill, ink] = fills[d.category];
+        g.append('rect').attr('x', x0).attr('y', 0).attr('width', Math.max(0, x1 - x0 - 1)).attr('height', barH)
+          .style('fill', fill)
+          .on('pointermove', (ev) => SV.show(el, tip, ev, `${group}・${d.category}`, [
+            ['割合', `${SV.f1(+d.pct)}%`],
+            ...d.detail.split(' / ').filter(() => d.category === '否定的' || d.category === '恐怖・驚き')
+              .map((p) => p.split(' ')),
+          ]))
+          .on('pointerleave', () => SV.hide(tip));
+        if (x1 - x0 > 64) {
+          g.append('text').attr('class', 'sv-value').attr('pointer-events', 'none')
+            .attr('x', x0 + 8).attr('y', barH / 2).attr('dy', '0.35em').style('fill', ink)
+            .text(`${d.category} ${SV.f1(+d.pct)}`);
+        }
+      }
     }
   });
 
   dash.draw('playtime', (el) => {
-    const data = SV.rows(el, 'playtime_corr');
+    const data = SV.rows(el, 'valence_playtime');
     if (!data) return;
     el.replaceChildren();
-    const emotions = [...new Set(data.map((d) => d.emotion))];
+    const measures = [...new Set(data.map((d) => d.measure))];
     const subsets = [
-      { key: 'all', name: '全体', dy: -10 },
+      { key: 'all', name: '全体', dy: -12 },
       { key: 'rec', name: 'Recommended', dy: 0 },
-      { key: 'notrec', name: 'Not Recommended', dy: 10 },
+      { key: 'notrec', name: 'Not Recommended', dy: 12 },
     ];
     const W = Math.max(320, el.clientWidth);
-    const rowH = 44;
+    const rowH = 52;
     const bottom = 28;
-    const plotH = emotions.length * rowH;
-    const s = SV.svg(el, W, plotH + bottom, 'プレイ時間と各感情の順位相関。全体・Recommended・Not Recommended 別の推定値と 95% 信頼区間');
-    const left = SV.textWidth(s, emotions, 'sv-label') + 16;
-    const m = d3.max(data, (d) => Math.max(Math.abs(+d.lo), Math.abs(+d.hi))) * 1.1;
+    const plotH = measures.length * rowH;
+    const s = SV.svg(el, W, plotH + bottom, 'プレイ時間と喜び・否定的な感情の順位相関。全体・Recommended・Not Recommended 別の推定値と 95% 信頼区間');
+    const left = SV.textWidth(s, measures, 'sv-label') + 16;
+    const m = Math.max(0.1, d3.max(data, (d) => Math.max(Math.abs(+d.lo), Math.abs(+d.hi))) * 1.1);
     const x = d3.scaleLinear().domain([-m, m]).range([left, W - 12]).nice();
-    const y = d3.scaleBand().domain(emotions).range([0, plotH]);
+    const y = d3.scaleBand().domain(measures).range([0, plotH]);
     SV.xAxis(s, x, x.ticks(Math.max(3, Math.floor((W - left) / 90))), plotH, d3.format('+.2~f'));
     s.append('line').attr('class', 'sv-ref').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', plotH);
     const tip = SV.tip(el);
-    const byEmotion = d3.group(data, (d) => d.emotion);
-    const g = s.append('g').selectAll('g').data(emotions).join('g')
-      .attr('transform', (e) => `translate(0,${y(e) + y.bandwidth() / 2})`);
+    const byMeasure = d3.group(data, (d) => d.measure);
+    const g = s.append('g').selectAll('g').data(measures).join('g')
+      .attr('transform', (mm) => `translate(0,${y(mm) + y.bandwidth() / 2})`);
     g.append('rect').attr('class', 'sv-hit').attr('x', 0).attr('y', -rowH / 2).attr('width', W).attr('height', rowH)
-      .on('pointermove', (ev, e) => SV.show(el, tip, ev, e, subsets.map((sub) => {
-        const d = byEmotion.get(e).find((r) => r.subset === sub.key);
+      .on('pointermove', (ev, mm) => SV.show(el, tip, ev, mm, subsets.map((sub) => {
+        const d = byMeasure.get(mm).find((r) => r.subset === sub.key);
         return [sub.name, `${d3.format('+.3f')(+d.rho)}（${d3.format('+.3f')(+d.lo)}〜${d3.format('+.3f')(+d.hi)}）`];
       })))
       .on('pointerleave', () => SV.hide(tip));
-    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('dy', '0.35em').text((e) => e);
+    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('dy', '0.35em').text((mm) => mm);
     for (const sub of subsets) {
-      const pts = g.append('g').attr('pointer-events', 'none').datum((e) => byEmotion.get(e).find((r) => r.subset === sub.key));
+      const pts = g.append('g').attr('pointer-events', 'none').datum((mm) => byMeasure.get(mm).find((r) => r.subset === sub.key));
       const color = sub.key === 'rec' ? 'var(--sv-accent)' : sub.key === 'notrec' ? 'var(--sv-slate)' : 'var(--color-fg)';
       pts.append('line').attr('x1', (d) => x(+d.lo)).attr('x2', (d) => x(+d.hi)).attr('y1', sub.dy).attr('y2', sub.dy)
         .style('stroke', color).attr('stroke-width', 2);
@@ -523,39 +501,32 @@
     }
   });
 
-  dash.draw('genre-heat', (el) => {
-    const data = SV.rows(el, 'genre_emotions');
-    if (!data) return;
+  function drawAdjusted(el, source, label) {
+    const raw = SV.rows(el, source);
+    if (!raw) return;
     el.replaceChildren();
-    const mode = SV.heatMode;
-    const genres = [...new Set(data.map((d) => d.genre))];
-    const emotions = [...new Set(data.map((d) => d.emotion))];
+    const data = [...raw].sort((a, b) => +b.raw - +a.raw);
     const W = Math.max(320, el.clientWidth);
-    const cellH = 26;
-    const top = 24;
-    const plotH = genres.length * cellH;
-    const s = SV.svg(el, W, top + plotH, `ジャンル別の 6 感情構成比（${mode === 'raw' ? '実測' : '推薦率で調整'}）と全体平均との差`);
-    const left = SV.textWidth(s, genres, 'sv-label') + 16;
-    const x = d3.scaleBand().domain(emotions).range([left, W]).paddingInner(0.04);
-    const y = d3.scaleBand().domain(genres).range([top, top + plotH]).paddingInner(0.08);
-    const value = (d) => +(mode === 'raw' ? d.mean : d.adjusted);
-    const diff = (d) => value(d) - +d.overall;
-    const m = d3.max(data, (d) => Math.max(Math.abs(+d.mean - +d.overall), Math.abs(+d.adjusted - +d.overall)));
-    const accent = SV.css(el, '--sv-accent');
-    const slate = SV.css(el, '--sv-slate');
-    const neutral = SV.css(el, '--sv-neutral');
-    const color = d3.scaleLinear().domain([-m, 0, m]).range([slate, neutral, accent]).interpolate(d3.interpolateLab).clamp(true);
-    s.append('g').selectAll('text').data(emotions).join('text').attr('class', 'sv-value')
-      .attr('x', (e) => x(e) + x.bandwidth() / 2).attr('y', 12).attr('text-anchor', 'middle').text((e) => e);
-    s.append('g').selectAll('text').data(genres).join('text').attr('class', 'sv-label')
-      .attr('x', 0).attr('y', (gname) => y(gname) + y.bandwidth() / 2).attr('dy', '0.35em').text((gname) => gname);
+    const rowH = 28;
+    const bottom = 28;
+    const plotH = data.length * rowH;
+    const s = SV.svg(el, W, plotH + bottom, label);
+    const left = SV.textWidth(s, data.map((d) => d.group), 'sv-label') + 16;
+    const right = SV.textWidth(s, ['推薦率 100%'], 'sv-value') + 16;
+    const lo = d3.min(data, (d) => Math.min(+d.raw, +d.adjusted));
+    const hi = d3.max(data, (d) => Math.max(+d.raw, +d.adjusted));
+    const x = d3.scaleLinear().domain([Math.floor(lo / 5) * 5, Math.ceil(hi / 5) * 5]).range([left + 8, W - right]);
+    const y = d3.scaleBand().domain(data.map((d) => d.group)).range([0, plotH]);
+    SV.xAxis(s, x, x.ticks(Math.max(3, Math.floor((W - left - right) / 70))), plotH, (d) => `${d}%`);
+    const overall = +data[0].overall;
+    s.append('line').attr('class', 'sv-ref').attr('x1', x(overall)).attr('x2', x(overall)).attr('y1', 0).attr('y2', plotH)
+      .attr('stroke-dasharray', '3 3');
     const tip = SV.tip(el);
-    const cells = s.append('g').selectAll('g').data(data).join('g')
-      .attr('transform', (d) => `translate(${x(d.emotion)},${y(d.genre)})`);
-    cells.append('rect').attr('width', x.bandwidth()).attr('height', y.bandwidth())
-      .style('fill', (d) => color(diff(d)))
-      .on('pointermove', (ev, d) => SV.show(el, tip, ev, `${d.genre}・${d.emotion}`, [
-        ['実測', `${SV.f1(+d.mean)}%（${SV.f1(+d.lo)}–${SV.f1(+d.hi)}）`],
+    const g = s.append('g').selectAll('g').data(data).join('g')
+      .attr('transform', (d) => `translate(0,${y(d.group) + y.bandwidth() / 2})`);
+    g.append('rect').attr('class', 'sv-hit').attr('x', 0).attr('y', -rowH / 2).attr('width', W).attr('height', rowH)
+      .on('pointermove', (ev, d) => SV.show(el, tip, ev, d.group, [
+        ['実測', `${SV.f1(+d.raw)}%`],
         ['推薦率で調整', `${SV.f1(+d.adjusted)}%`],
         ['全体平均', `${SV.f1(+d.overall)}%`],
         ['推薦率', `${SV.f1(+d.rec_rate)}%`],
@@ -563,12 +534,19 @@
         ['タイトル', SV.fInt(+d.titles)],
       ]))
       .on('pointerleave', () => SV.hide(tip));
-    cells.append('text').attr('x', x.bandwidth() / 2).attr('y', y.bandwidth() / 2).attr('dy', '0.35em')
-      .attr('text-anchor', 'middle').attr('pointer-events', 'none')
-      .style('font-size', 'var(--cds-font-size-caption)').style('font-variant-numeric', 'tabular-nums')
-      .style('fill', (d) => (Math.abs(diff(d)) > m * 0.55 ? '#ffffff' : 'var(--color-fg)'))
-      .text((d) => SV.f1(value(d)));
-  });
+    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('dy', '0.35em').text((d) => d.group);
+    g.append('text').attr('class', 'sv-value').attr('x', W).attr('text-anchor', 'end').attr('dy', '0.35em')
+      .text((d) => `推薦率 ${Math.round(+d.rec_rate)}%`);
+    g.append('line').attr('pointer-events', 'none').attr('x1', (d) => x(+d.raw)).attr('x2', (d) => x(+d.adjusted))
+      .style('stroke', 'var(--sv-mid)').attr('stroke-width', 2);
+    g.append('circle').attr('pointer-events', 'none').attr('cx', (d) => x(+d.raw)).attr('r', 5)
+      .style('fill', 'var(--sv-slate)').style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+    g.append('circle').attr('pointer-events', 'none').attr('cx', (d) => x(+d.adjusted)).attr('r', 4.5)
+      .style('fill', 'var(--color-bg)').style('stroke', 'var(--color-fg)').attr('stroke-width', 2);
+  }
+
+  dash.draw('genre', (el) => drawAdjusted(el, 'genre_negative', 'ジャンル別の否定的な感情の構成比（実測と推薦率で調整した値）'));
+  dash.draw('fps', (el) => drawAdjusted(el, 'fps_negative', 'FPS と FPS 以外の Action の否定的な感情の構成比（実測と推薦率で調整した値）'));
 
   dash.draw('words', (el) => {
     const raw = SV.rows(el, 'adjectives');
@@ -579,8 +557,8 @@
     const rowH = 20;
     const bottom = 28;
     const plotH = data.length * rowH;
-    const s = SV.svg(el, W, plotH + bottom, '頻出形容詞 30 語の Recommended 対 Not Recommended のオッズ比');
-    const left = SV.textWidth(s, data.map((d) => d.word), 'sv-label') + 16;
+    const s = SV.svg(el, W, plotH + bottom, '頻出形容詞と否定の形の Recommended 対 Not Recommended のオッズ比');
+    const left = SV.textWidth(s, data.map((d) => d.word), 'sv-label') + 28;
     const lab = SV.textWidth(s, data.map((d) => `×${SV.f2(+d.odds_ratio)}`), 'sv-value') + 8;
     const m = d3.max(data, (d) => Math.abs(Math.log2(+d.odds_ratio)));
     const x = d3.scaleLinear().domain([-m, m]).range([left + lab, W - lab]);
@@ -598,7 +576,10 @@
         ['出現レビュー', SV.fInt(+d.reviews)],
       ]))
       .on('pointerleave', () => SV.hide(tip));
-    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('y', y.bandwidth() / 2).attr('dy', '0.35em').text((d) => d.word);
+    g.filter((d) => +d.negated === 1).append('circle').attr('pointer-events', 'none')
+      .attr('cx', 5).attr('cy', y.bandwidth() / 2).attr('r', 3.5)
+      .style('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5);
+    g.append('text').attr('class', 'sv-label').attr('x', 14).attr('y', y.bandwidth() / 2).attr('dy', '0.35em').text((d) => d.word);
     g.append('path').attr('pointer-events', 'none')
       .attr('d', (d) => SV.bar(x(0), x(Math.log2(+d.odds_ratio)), 0, y.bandwidth()))
       .style('fill', (d) => (+d.odds_ratio >= 1 ? 'var(--sv-accent)' : 'var(--sv-slate)'));
@@ -606,6 +587,68 @@
       .attr('x', (d) => x(Math.log2(+d.odds_ratio)) + (+d.odds_ratio >= 1 ? 4 : -4))
       .attr('text-anchor', (d) => (+d.odds_ratio >= 1 ? 'start' : 'end'))
       .text((d) => `×${SV.f2(+d.odds_ratio)}`);
+  });
+
+  dash.draw('agreement', (el) => {
+    const raw = SV.rows(el, 'validation_agreement');
+    if (!raw) return;
+    el.replaceChildren();
+    const data = raw.filter((d) => d.subset === 'all');
+    const W = Math.max(320, el.clientWidth);
+    const barH = 18;
+    const rowH = 32;
+    const bottom = 28;
+    const plotH = data.length * rowH;
+    const s = SV.svg(el, W, plotH + bottom, '人手の判定とモデルの 1 位の感情の一致率（7 区分と、肯定・否定にまとめた場合）');
+    const left = SV.textWidth(s, data.map((d) => d.unit), 'sv-label') + 16;
+    const right = SV.textWidth(s, ['100.0%（κ 0.00）'], 'sv-value') + 12;
+    const x = d3.scaleLinear().domain([0, 100]).range([left, W - right]);
+    const y = d3.scaleBand().domain(data.map((d) => d.unit)).range([0, plotH]);
+    SV.xAxis(s, x, [0, 25, 50, 75, 100], plotH, (d) => `${d}%`);
+    const tip = SV.tip(el);
+    const g = s.append('g').selectAll('g').data(data).join('g')
+      .attr('transform', (d) => `translate(0,${y(d.unit) + (rowH - barH) / 2})`);
+    g.append('rect').attr('class', 'sv-hit').attr('x', 0).attr('y', -(rowH - barH) / 2).attr('width', W).attr('height', rowH)
+      .on('pointermove', (ev, d) => SV.show(el, tip, ev, d.unit, raw.filter((r) => r.unit === d.unit).map((r) => [
+        { all: '全体', rec: 'Recommended', notrec: 'Not Recommended' }[r.subset],
+        `${SV.f1(+r.accuracy)}%（κ ${SV.f2(+r.kappa)}）`,
+      ])))
+      .on('pointerleave', () => SV.hide(tip));
+    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('y', barH / 2).attr('dy', '0.35em').text((d) => d.unit);
+    g.append('path').attr('pointer-events', 'none').attr('d', (d) => SV.bar(x(0), x(+d.accuracy), 0, barH))
+      .style('fill', (d) => (d.unit === '肯定・否定' ? 'var(--sv-accent)' : 'var(--sv-mid)'));
+    g.append('text').attr('class', 'sv-value').attr('pointer-events', 'none').attr('x', (d) => x(+d.accuracy) + 6)
+      .attr('y', barH / 2).attr('dy', '0.35em').text((d) => `${SV.f1(+d.accuracy)}%（κ ${SV.f2(+d.kappa)}）`);
+  });
+
+  dash.draw('label-dist', (el) => {
+    const data = SV.rows(el, 'validation_distribution');
+    if (!data) return;
+    el.replaceChildren();
+    const W = Math.max(320, el.clientWidth);
+    const barH = 10;
+    const rowH = 2 * barH + 2 + 14;
+    const bottom = 28;
+    const plotH = data.length * rowH;
+    const s = SV.svg(el, W, plotH + bottom, 'Not Recommended 100 件の 1 位の感情。モデルと人手の判定の件数');
+    const left = SV.textWidth(s, data.map((d) => d.label), 'sv-label') + 16;
+    const right = SV.textWidth(s, ['100'], 'sv-value') + 12;
+    const max = d3.max(data, (d) => Math.max(+d.model, +d.human));
+    const x = d3.scaleLinear().domain([0, Math.ceil(max / 20) * 20]).range([left, W - right]);
+    const y = d3.scaleBand().domain(data.map((d) => d.label)).range([0, plotH]);
+    SV.xAxis(s, x, x.ticks(Math.max(2, Math.floor((W - left - right) / 80))), plotH, (d) => d);
+    const tip = SV.tip(el);
+    const g = s.append('g').selectAll('g').data(data).join('g')
+      .attr('transform', (d) => `translate(0,${y(d.label) + (rowH - 2 * barH - 2) / 2})`);
+    g.append('rect').attr('class', 'sv-hit').attr('x', 0).attr('y', -(rowH - 2 * barH - 2) / 2).attr('width', W).attr('height', rowH)
+      .on('pointermove', (ev, d) => SV.show(el, tip, ev, d.label, [['モデル', `${d.model} 件`], ['人手の判定', `${d.human} 件`]]))
+      .on('pointerleave', () => SV.hide(tip));
+    g.append('text').attr('class', 'sv-label').attr('x', 0).attr('y', barH + 1).attr('dy', '0.35em').text((d) => d.label);
+    for (const [k, c, off] of [['model', 'var(--sv-accent)', 0], ['human', 'var(--sv-slate)', barH + 2]]) {
+      g.append('path').attr('d', (d) => SV.bar(x(0), x(+d[k]), off, barH)).style('fill', c).attr('pointer-events', 'none');
+      g.append('text').attr('class', 'sv-value').attr('x', (d) => x(+d[k]) + 6).attr('y', off + barH / 2).attr('dy', '0.35em')
+        .attr('pointer-events', 'none').text((d) => d[k]);
+    }
   });
 
   dash.draw('length', (el) => {

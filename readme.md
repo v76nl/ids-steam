@@ -72,7 +72,7 @@ ids-steam
 | **FPS分析** | `uv run 12_analyze_fps_reviews.py` | FPSのレビューを FPS以外のAction と比べ、プレイ時間との相関・タイトル別の感情・頻出語を集計して `data/fps/insights/` へ保存 (FPS抽出の後に実行) |
 | **語の文脈** | `uv run 13_analyze_word_contexts.py` | 「期待」「チーター」「起動」「金」の本文での用法の分類と、「良い」「面白い」などが否定の形で使われる割合を `data/insights/` へ保存 (FPS抽出の後に実行) |
 | **妥当性確認** | `uv run 14_sample_emotion_validation.py` → 判定 → `uv run 15_evaluate_emotion_validation.py` | Recommended / Not Recommended から100件ずつ選んだ判定用シートを作り、人手のラベルとモデルの1位の感情を比べる (手順は `validation/guideline.md`) |
-| **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
+| **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
@@ -121,7 +121,7 @@ tail -f data/analyze_emotions.log
 | `data/validation/annotation_sheet.csv` | 判定用シート (本文のみ。モデルの結果と推薦の有無は載せない) |
 | `data/validation/sample_key.csv` | サンプルのモデルの判定と推薦の有無 (判定が終わるまで見ない) |
 | `data/validation/validation_summary.csv` | 判定者・モデルの組ごとの一致率とκ係数 |
-| `data/visualization/` | ダッシュボード用のCSV (推薦の有無別の感情、1位の感情、プレイ時間相関、ジャンル別感情、形容詞のオッズ比、入力長の感度分析) |
+| `data/visualization/` | ダッシュボード用のCSV (推薦の有無別の1位の感情、プレイ時間相関、ジャンル別・FPS の否定的な感情、形容詞のオッズ比、人手の判定との一致度、入力長の感度分析) |
 | `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
 | `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
 | `data/fps/fps_appids.csv` | 条件に合うタイトル一覧 (FPSタグ順位・上位タグ・日本語レビュー件数) |
@@ -165,8 +165,8 @@ tail -f data/analyze_emotions.log
   - ジャンル間の比較には Recommended 割合の差がそのまま表れるため、おすすめ別の平均を全体の Recommended 割合で重み付けし直した推薦率調整済み平均 (直接標準化) も出す。1レビューが複数ジャンルに属するため、ジャンル間の値は独立ではない
 - 注4：ダッシュボード (`visualization/`)
   - `visualization/index.html` をブラウザで開くと表示できる。d3 と集計値をページに埋め込んだ1つのファイルなので、clone したあとデータの取得や集計をしなくても見られ、ネットワークも不要
-  - 集計をやり直したら `11_prepare_visualization_data.py` を実行する。`data/visualization/` の6つのCSVを作り、`page_shell.html` に d3・CSV・`dashboard.html` を埋め込んで `index.html` を作り直す
-  - `dashboard.html` は Claude Artifacts の Dashboard 型でもそのまま動く。その場合は `data/visualization/` のCSVをダッシュボードのデータとして差し替える
+  - 集計をやり直したら `11_prepare_visualization_data.py` を実行する。`data/visualization/` のCSVを作り、`page_shell.html` に d3・CSV・`dashboard.html` を埋め込んで `index.html` を作り直す。FPS 分析 (12) や妥当性確認 (15) の結果がなければ、そのグラフは省く
+  - 感情モデルは悲しみ・怒り・嫌悪の区別が苦手なため、この3つは「否定的」としてまとめて示す
 
 ## ゼミVPSのスペック
 

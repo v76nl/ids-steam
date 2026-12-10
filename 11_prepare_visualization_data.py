@@ -4,6 +4,7 @@ import os
 import pandas as pd
 
 import data_processor as dp
+import stats_utils
 
 MAIN_EMOTIONS = ["喜び", "悲しみ", "怒り", "恐怖", "驚き", "嫌悪"]
 INSIGHTS_DIR = "data/insights"
@@ -15,6 +16,18 @@ PAGE_SHELL = "visualization/page_shell.html"
 D3_SCRIPT = "visualization/vendor/d3.v7.9.2.min.js"
 STANDALONE_PAGE = "visualization/index.html"
 TOP_ADJECTIVES = 30
+MIN_NEGATED_REVIEWS = 1000
+NEGATIVE_EMOTIONS = ["悲しみ", "怒り", "嫌悪"]
+VALENCE_GROUPS = {
+    "喜び": ["喜び"],
+    "否定的": NEGATIVE_EMOTIONS,
+    "恐怖・驚き": ["恐怖", "驚き"],
+    "なし": [dp.NEUTRAL_LABEL],
+}
+FPS_GROUP_SUMMARY = "data/fps/insights/fps_group_summary.csv"
+VALIDATION_SUMMARY = "data/validation/validation_summary.csv"
+VALIDATION_KEY = "data/validation/sample_key.csv"
+VALIDATION_LABELS = "validation/labels_claude.csv"
 CHUNK_BINS = [0, 1, 2, 4, 8, 10_000]
 CHUNK_LABELS = ["1", "2", "3–4", "5–8", "9+"]
 
@@ -50,80 +63,158 @@ def build_standalone_page(collected):
     print(f"保存: {STANDALONE_PAGE}")
 
 
-def recommend_emotions():
-    t = read_insight("recommend_emotion_tests.csv")
-    return pd.DataFrame(
-        {
-            "emotion": t["感情"],
-            "rec_mean": t["Rec平均"],
-            "rec_lo": t["Rec_95%CI下限"],
-            "rec_hi": t["Rec_95%CI上限"],
-            "notrec_mean": t["NotRec平均"],
-            "notrec_lo": t["NotRec_95%CI下限"],
-            "notrec_hi": t["NotRec_95%CI上限"],
-            "effect_r": t["効果量r (Rec−NotRec)"],
-        }
-    )
-
-
-def primary_emotion():
+def valence_primary():
+    # 感情モデルは否定的な3感情の区別が苦手なため、1位の感情を肯定・否定の単位にまとめる
     p = read_insight("recommend_primary_dist.csv").set_index("recommend_clean")
-    rows = [
-        {
-            "emotion": e,
-            "rec_pct": p.loc["Recommended", e],
-            "notrec_pct": p.loc["Not Recommended", e],
-        }
-        for e in MAIN_EMOTIONS + [dp.NEUTRAL_LABEL]
-    ]
+    rows = []
+    for group in ["Recommended", "Not Recommended"]:
+        for category, members in VALENCE_GROUPS.items():
+            rows.append(
+                {
+                    "group": group,
+                    "category": category,
+                    "pct": round(p.loc[group, members].sum(), 2),
+                    "detail": " / ".join(
+                        f"{e} {p.loc[group, e]:.1f}%" for e in members
+                    ),
+                }
+            )
     return pd.DataFrame(rows)
 
 
-def playtime_corr():
-    c = read_insight("playtime_correlations.csv")
-    subset_key = {"全体": "all", "Recommended": "rec", "Not Recommended": "notrec"}
+def negative_ratio(emotions_df):
+    return emotions_df[[f"ratio_{e}_pct" for e in NEGATIVE_EMOTIONS]].sum(
+        axis=1, min_count=len(NEGATIVE_EMOTIONS)
+    )
+
+
+def valence_playtime(emotions_df):
+    df = emotions_df.assign(
+        playtime=pd.to_numeric(emotions_df["playtime"], errors="coerce"),
+        negative=negative_ratio(emotions_df),
+    )
+    df = df[df["playtime"] >= 0]
+    recommend = df["recommend"].astype(str).str.strip()
+    subsets = {
+        "all": df,
+        "rec": df[recommend == "Recommended"],
+        "notrec": df[recommend == "Not Recommended"],
+    }
+    measures = {"喜び": "ratio_喜び_pct", "否定的": "negative"}
+    rows = []
+    for subset, frame in subsets.items():
+        for measure, column in measures.items():
+            rho, low, high, _, n = stats_utils.spearman_with_ci(
+                frame["playtime"], frame[column]
+            )
+            rows.append(
+                {
+                    "subset": subset,
+                    "measure": measure,
+                    "n": n,
+                    "rho": round(rho, 4),
+                    "lo": round(low, 4),
+                    "hi": round(high, 4),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def genre_negative(emotions_df):
+    overall = round(negative_ratio(emotions_df).mean(), 2)
+    g = read_insight("genre_emotion_stats.csv")
+    g = g[g["感情"].isin(NEGATIVE_EMOTIONS)]
+    s = read_insight("genre_emotion_summary.csv").set_index("parsed_genres")
+    sums = g.groupby("ジャンル", sort=False)[
+        ["平均割合(%)", "推薦率調整済み平均(%)"]
+    ].sum()
     return pd.DataFrame(
         {
-            "subset": c["対象"].map(subset_key),
-            "emotion": c["感情"],
-            "n": c["件数"],
-            "rho": c["順位相関 (Spearman)"],
-            "lo": c["95%CI下限"],
-            "hi": c["95%CI上限"],
-            "p_holm": c["p値 (Holm補正)"].map(lambda v: float(f"{v:.3g}")),
+            "group": sums.index,
+            "reviews": sums.index.map(s["件数"]),
+            "titles": g.groupby("ジャンル", sort=False)["タイトル数"]
+            .first()
+            .to_numpy(),
+            "rec_rate": sums.index.map(s["Recommended割合(%)"]),
+            "raw": sums["平均割合(%)"].round(2).to_numpy(),
+            "adjusted": sums["推薦率調整済み平均(%)"].round(2).to_numpy(),
+            "overall": overall,
         }
     )
 
 
-def genre_emotions(emotions_df):
-    overall = {e: round(emotions_df[f"ratio_{e}_pct"].mean(), 2) for e in MAIN_EMOTIONS}
-    g = read_insight("genre_emotion_stats.csv")
-    s = read_insight("genre_emotion_summary.csv").set_index("parsed_genres")
+def fps_negative():
+    s = pd.read_csv(FPS_GROUP_SUMMARY, encoding="utf-8-sig")
+    raw = s[[f"{e}(%)" for e in NEGATIVE_EMOTIONS]].sum(axis=1)
+    adjusted = s[[f"{e}_推薦率調整後(%)" for e in NEGATIVE_EMOTIONS]].sum(axis=1)
+    overall = raw[s["グループ"] == "全体"].iloc[0]
     return pd.DataFrame(
         {
-            "genre": g["ジャンル"],
-            "emotion": g["感情"],
-            "reviews": g["ジャンル"].map(s["件数"]),
-            "titles": g["タイトル数"],
-            "rec_rate": g["ジャンル"].map(s["Recommended割合(%)"]),
-            "mean": g["平均割合(%)"],
-            "lo": g["95%CI下限"],
-            "hi": g["95%CI上限"],
-            "adjusted": g["推薦率調整済み平均(%)"],
-            "overall": g["感情"].map(overall),
+            "group": s["グループ"],
+            "reviews": s["レビュー件数"],
+            "titles": s["タイトル数"],
+            "rec_rate": s["Recommended割合(%)"],
+            "raw": raw.round(2),
+            "adjusted": adjusted.round(2),
+            "overall": round(overall, 2),
         }
     )
 
 
 def adjectives():
-    a = read_insight("frequent_adjectives.csv").head(TOP_ADJECTIVES)
+    # 頻出上位に加え、評価が逆になる否定の形 (「面白くない」など) も載せる
+    a = read_insight("frequent_adjectives.csv")
+    negated = a["adj_word"].str.endswith("くない")
+    a = a[
+        (a.index < TOP_ADJECTIVES) | (negated & (a["adj_count"] >= MIN_NEGATED_REVIEWS))
+    ]
     return pd.DataFrame(
         {
             "word": a["adj_word"],
+            "negated": negated[a.index].astype(int),
             "reviews": a["adj_count"],
             "rec_pct": a["rec_coverage_pct"],
             "notrec_pct": a["not_rec_coverage_pct"],
             "odds_ratio": a["odds_ratio_rec_vs_not"],
+        }
+    )
+
+
+def validation_agreement():
+    v = pd.read_csv(VALIDATION_SUMMARY, encoding="utf-8-sig")
+    v = v[v["比較"].str.startswith("モデル × ")]
+    subset_key = {"Recommended": "rec", "Not Recommended": "notrec"}
+    return pd.DataFrame(
+        {
+            "rater": v["比較"].str.replace("モデル × ", "", regex=False),
+            "unit": v["区分"].map(
+                {"7区分": "7 区分", "否定的な3感情をまとめる": "肯定・否定"}
+            ),
+            "subset": v["対象"].map(lambda s: subset_key.get(s, "all")),
+            "n": v["件数"],
+            "accuracy": v["一致率(%)"],
+            "kappa": v["κ係数"],
+        }
+    )
+
+
+def validation_distribution():
+    # Not Recommended で、人手の判定とモデルの1位の感情がどう分かれるか
+    key = pd.read_csv(VALIDATION_KEY, encoding="utf-8-sig").set_index("sample_id")
+    labels = pd.read_csv(VALIDATION_LABELS, encoding="utf-8-sig").set_index("sample_id")
+    notrec = key[key["recommend"].str.strip() == "Not Recommended"].index
+    order = MAIN_EMOTIONS + [dp.NEUTRAL_LABEL]
+    return pd.DataFrame(
+        {
+            "label": order,
+            "model": key.loc[notrec, "primary_emotion"]
+            .value_counts()
+            .reindex(order, fill_value=0)
+            .to_numpy(),
+            "human": labels.loc[notrec, "label"]
+            .value_counts()
+            .reindex(order, fill_value=0)
+            .to_numpy(),
         }
     )
 
@@ -158,11 +249,21 @@ def main():
     emotions_df = pd.read_csv(EMOTIONS_CSV, dtype={"appid": str})
     collected = {}
 
-    save(recommend_emotions(), "recommend_emotions", collected)
-    save(primary_emotion(), "primary_emotion", collected)
-    save(playtime_corr(), "playtime_corr", collected)
-    save(genre_emotions(emotions_df), "genre_emotions", collected)
+    save(valence_primary(), "valence_primary", collected)
+    save(valence_playtime(emotions_df), "valence_playtime", collected)
+    save(genre_negative(emotions_df), "genre_negative", collected)
     save(adjectives(), "adjectives", collected)
+
+    if os.path.exists(FPS_GROUP_SUMMARY):
+        save(fps_negative(), "fps_negative", collected)
+    else:
+        print(f"{FPS_GROUP_SUMMARY} がないため、FPS の比較はスキップ")
+
+    if os.path.exists(VALIDATION_SUMMARY) and os.path.exists(VALIDATION_KEY):
+        save(validation_agreement(), "validation_agreement", collected)
+        save(validation_distribution(), "validation_distribution", collected)
+    else:
+        print("妥当性確認の結果がないため、スキップ (14・15 を先に実行)")
 
     if os.path.exists(MAXLEN512_CSV):
         save(length_sensitivity(emotions_df), "length_sensitivity", collected)
