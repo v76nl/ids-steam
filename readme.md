@@ -37,6 +37,7 @@ ids-steam
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
 ├── 11_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形
+├── 12_analyze_fps_reviews.py          - FPSレビューの分析 (FPS以外のActionとの比較・プレイ時間相関・タイトル別・頻出語)
 ├── visualization/
 │   └── dashboard.html                  - 分析結果のダッシュボード (※注4)
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
@@ -59,6 +60,7 @@ ids-steam
 | **Step 4-2**| `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 |
 | **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出 |
 | **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
+| **FPS分析** | `uv run 12_analyze_fps_reviews.py` | FPSのレビューを FPS以外のAction と比べ、プレイ時間との相関・タイトル別の感情・頻出語を集計して `data/fps/insights/` へ保存 (FPS抽出の後に実行) |
 | **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存 (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
@@ -107,6 +109,7 @@ tail -f data/analyze_emotions.log
 | `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
 | `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
 | `data/fps/fps_appids.csv` | 条件に合うタイトル一覧 (FPSタグ順位・上位タグ・日本語レビュー件数) |
+| `data/fps/insights/` | FPS分析の結果 (グループ別の推薦率と感情・FPS以外のActionとの検定・1位の感情・プレイ時間相関・タイトル別プロファイル・頻出語) |
 
 ### games.jsonのデータと構造
 
