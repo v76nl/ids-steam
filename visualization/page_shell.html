@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam日本語レビュー 感情分析</title>
+<style>
+  :root {
+    --color-fg: #191919;
+    --color-fg-muted: #666666;
+    --color-bg: #ffffff;
+    --color-border-line: #e5e5e5;
+    --font-anthropic-sans: system-ui, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    --cds-font-size-caption: 12px;
+    --cds-font-size-heading: 17px;
+    --cds-font-weight-medium: 600;
+    --cds-gap-xs: 4px;
+    --cds-gap-sm: 8px;
+    --cds-gap-md: 12px;
+    --cds-gap-lg: 16px;
+    --cds-gap-xl: 32px;
+    --cds-pad-sm: 6px;
+    --cds-pad-md: 10px;
+    --cds-pad-lg: 16px;
+    --cds-radius: 6px;
+    --cds-chart-grid: #ececec;
+    --cds-chart-reference: #9a9a9a;
+    --cds-text-secondary: #666666;
+    --cds-surface-popover: #ffffff;
+    --cds-border: #dddddd;
+    --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-fg: #ececec;
+      --color-fg-muted: #a3a3a3;
+      --color-bg: #1c1c1c;
+      --color-border-line: #333333;
+      --cds-chart-grid: #2e2e2e;
+      --cds-chart-reference: #777777;
+      --cds-text-secondary: #a3a3a3;
+      --cds-surface-popover: #262626;
+      --cds-border: #3a3a3a;
+      --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+  }
+  body {
+    margin: 0;
+    padding: 32px 16px 48px;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-anthropic-sans);
+  }
+  .page { max-width: 960px; margin: 0 auto; }
+  .dash-skeleton { background: var(--cds-chart-grid); border-radius: var(--cds-radius); }
+</style>
+<script>
+/*D3*/
+</script>
+<script>
+  // 11_prepare_visualization_data.py が集計CSVをここに埋め込む
+  const DASHBOARD_DATA = /*DATA*/;
+
+  // Claude Artifacts の Dashboard 型が提供する dash.data / dash.draw の最小限の代わり
+  window.dash = {
+    draws: {},
+    data(id) {
+      const text = DASHBOARD_DATA[id];
+      return text ? { status: 'ok', data: d3.csvParse(text) } : { status: 'error', data: [] };
+    },
+    draw(name, fn) {
+      if (fn) this.draws[name] = fn;
+      const f = this.draws[name];
+      if (!f) return;
+      for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) f(el);
+    },
+  };
+  addEventListener('load', () => {
+    for (const name in dash.draws) dash.draw(name);
+  });
+  let resizeTimer;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      for (const name in dash.draws) dash.draw(name);
+    }, 150);
+  });
+</script>
+</head>
+<body>
+<main class="page">
+<!--BODY-->
+</main>
+</body>
+</html>

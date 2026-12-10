@@ -36,11 +36,14 @@ ids-steam
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
-├── 11_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形
+├── 11_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形し、単体で開けるページを生成
 ├── 12_analyze_fps_reviews.py          - FPSレビューの分析 (FPS以外のActionとの比較・プレイ時間相関・タイトル別・頻出語)
 ├── 13_analyze_word_contexts.py        - 低評価側に偏った語の本文での使われ方と、形容詞の否定形の割合
 ├── visualization/
-│   └── dashboard.html                  - 分析結果のダッシュボード (※注4)
+│   ├── index.html                      - 分析結果のダッシュボード。ブラウザで直接開ける (11が生成、※注4)
+│   ├── dashboard.html                  - ダッシュボードのページ本体 (グラフの描画処理)
+│   ├── page_shell.html                 - index.html の外枠 (配色・データの読み込み)
+│   └── vendor/                         - グラフ描画ライブラリ d3 (v7.9.2) とそのライセンス
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
 ├── stats_utils.py                      - 検定・信頼区間・効果量・多重比較補正の共通モジュール (※注3)
 ├── analysis_report.md                  - 各種分析結果・知見をまとめたレポート
@@ -63,7 +66,7 @@ ids-steam
 | **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
 | **FPS分析** | `uv run 12_analyze_fps_reviews.py` | FPSのレビューを FPS以外のAction と比べ、プレイ時間との相関・タイトル別の感情・頻出語を集計して `data/fps/insights/` へ保存 (FPS抽出の後に実行) |
 | **語の文脈** | `uv run 13_analyze_word_contexts.py` | 「期待」「チーター」「起動」「金」の本文での用法の分類と、「良い」「面白い」などが否定の形で使われる割合を `data/insights/` へ保存 (FPS抽出の後に実行) |
-| **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存 (※注4) |
+| **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
@@ -151,9 +154,10 @@ tail -f data/analyze_emotions.log
   - プレイ時間は外れ値が極端なため Spearman の順位相関のみを使い、95%信頼区間は Fisher の z 変換で求める。Recommended かどうかがプレイ時間と感情の両方に関わるため、おすすめ別にも算出する
   - 同時に行う検定の p 値は Holm 法で補正する
   - ジャンル間の比較には Recommended 割合の差がそのまま表れるため、おすすめ別の平均を全体の Recommended 割合で重み付けし直した推薦率調整済み平均 (直接標準化) も出す。1レビューが複数ジャンルに属するため、ジャンル間の値は独立ではない
-- 注4：ダッシュボード (`visualization/dashboard.html`)
-  - Claude の Artifacts の Dashboard 型で動くページの本体。データとグラフ描画の機能は Dashboard 型の側が提供するため、このファイル単体をブラウザで開いても表示されない
-  - 数値は `11_prepare_visualization_data.py` が出力する `data/visualization/` の6つのCSVを読み込む。集計をやり直した場合は、このスクリプトを再実行してダッシュボードのCSVを差し替える
+- 注4：ダッシュボード (`visualization/`)
+  - `visualization/index.html` をブラウザで開くと表示できる。d3 と集計値をページに埋め込んだ1つのファイルなので、clone したあとデータの取得や集計をしなくても見られ、ネットワークも不要
+  - 集計をやり直したら `11_prepare_visualization_data.py` を実行する。`data/visualization/` の6つのCSVを作り、`page_shell.html` に d3・CSV・`dashboard.html` を埋め込んで `index.html` を作り直す
+  - `dashboard.html` は Claude Artifacts の Dashboard 型でもそのまま動く。その場合は `data/visualization/` のCSVをダッシュボードのデータとして差し替える
 
 ## ゼミVPSのスペック
 
