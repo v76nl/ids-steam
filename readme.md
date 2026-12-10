@@ -17,7 +17,7 @@ Mendeley DataのSteamデータセット (games.jsonおよびsteam_data.zip) を�
 ```text
 ids-steam
 ├── data/
-│   ├── games.json                      - ゲームメタデータ (23,107件)
+│   ├── games.json                      - ゲームメタデータ (65,686件)
 │   ├── steam_data/                     - 解凍後の全レビューCSV
 │   ├── japanese_steam_reviews.csv      - 抽出後の日本語レビューCSV
 │   ├── japanese_steam_reviews_emotions.csv - 全件感情分析結果CSV (25.2万件)
@@ -104,7 +104,7 @@ tail -f data/analyze_emotions.log
 
 ### games.jsonのデータと構造
 
-2020年1月から2024年12月までにSteamでリリースされた23,107タイトルのメタデータ。AppIDをキーとするJSON構造。
+2020年1月から2024年12月までにSteamでリリースされた65,686タイトルのメタデータ。AppIDをキーとするJSON構造。
 
 - **基本情報**: AppID, タイトル, リリース日, 価格情報
 - **属性情報**: ジャンル, カテゴリ, 対応言語, 年齢制限
