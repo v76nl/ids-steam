@@ -87,7 +87,7 @@ tail -f data/analyze_emotions.log
 
 | ファイル名 | 説明 |
 | --- | --- |
-| [analysis_report.md](analysis_report.md) | 分析レポートメモ: 感情比較、プレイ時間相関、ジャンル別感情特性、頻出名詞・形容詞分析の総合レポート |
+| [analysis_report.md](analysis_report.md) | 分析レポートメモ: 分析方法、感情比較、プレイ時間相関、ジャンル別感情特性、入力長の感度分析、頻出名詞・形容詞分析の総合レポート |
 | `data/japanese_steam_reviews.csv` | 高精度フィルター (※注1) により抽出された日本語レビューデータ |
 | `data/japanese_steam_reviews_emotions.csv` | 全件感情分析結果 (8感情スコア・6感情の割合(%)・ランキング) (※注2) |
 | `data/japanese_steam_reviews_emotions_sigmoid.csv` | 旧版 (sigmoid適用済みスコア) のバックアップ。`09` 実行時に作成 |
