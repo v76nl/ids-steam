@@ -24,7 +24,8 @@ ids-steam
 │   ├── japanese_steam_reviews_emotion_sample.csv - サンプル感情分析結果CSV
 │   ├── analyze_emotions.log            - 感情分析の進捗・エラーログ
 │   ├── fps/                            - FPSタイトルに絞った日本語レビュー (感情分析結果付き) とタイトル一覧
-│   └── insights/                       - Recommended比較・プレイ時間・ジャンル別感情分析・頻出語集計CSV
+│   ├── insights/                       - Recommended比較・プレイ時間・ジャンル別感情分析・頻出語集計CSV
+│   └── visualization/                  - ダッシュボード用に整形した集計CSV
 ├── 01_download_data.py                 - Step 1: データ自動取得・解凍スクリプト
 ├── 02_extract_japanese_reviews.py      - Step 2: 日本語レビュー抽出・集約処理
 ├── 03_analyze_emotions.py              - Step 3: 感情分析処理 (OOM防止追記保存・途中再開レジューム・nohup対応)
@@ -35,6 +36,9 @@ ids-steam
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
+├── 11_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形
+├── visualization/
+│   └── dashboard.html                  - 分析結果のダッシュボード (※注4)
 ├── data_processor.py                   - 共通データ処理・ファイルI/O用モジュール
 ├── stats_utils.py                      - 検定・信頼区間・効果量・多重比較補正の共通モジュール (※注3)
 ├── analysis_report.md                  - 各種分析結果・知見をまとめたレポート
@@ -55,6 +59,7 @@ ids-steam
 | **Step 4-2**| `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 |
 | **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出 |
 | **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
+| **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存 (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
@@ -98,6 +103,7 @@ tail -f data/analyze_emotions.log
 | `data/insights/` | Recommended 比較、プレイ時間帯別、ジャンル別感情相関の集計結果ディレクトリ |
 | `data/insights/recommend_emotion_tests.csv` | Recommended / Not Recommended 間の感情割合の差 (95%CI・効果量・Holm補正p値) |
 | `data/insights/genre_emotion_stats.csv` | ジャンル別の感情割合 (95%CI・推薦率調整済み平均) |
+| `data/visualization/` | ダッシュボード用のCSV (推薦の有無別の感情、1位の感情、プレイ時間相関、ジャンル別感情、形容詞のオッズ比、入力長の感度分析) |
 | `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
 | `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
 | `data/fps/fps_appids.csv` | 条件に合うタイトル一覧 (FPSタグ順位・上位タグ・日本語レビュー件数) |
@@ -138,6 +144,9 @@ tail -f data/analyze_emotions.log
   - プレイ時間は外れ値が極端なため Spearman の順位相関のみを使い、95%信頼区間は Fisher の z 変換で求める。Recommended かどうかがプレイ時間と感情の両方に関わるため、おすすめ別にも算出する
   - 同時に行う検定の p 値は Holm 法で補正する
   - ジャンル間の比較には Recommended 割合の差がそのまま表れるため、おすすめ別の平均を全体の Recommended 割合で重み付けし直した推薦率調整済み平均 (直接標準化) も出す。1レビューが複数ジャンルに属するため、ジャンル間の値は独立ではない
+- 注4：ダッシュボード (`visualization/dashboard.html`)
+  - Claude の Artifacts の Dashboard 型で動くページの本体。データとグラフ描画の機能は Dashboard 型の側が提供するため、このファイル単体をブラウザで開いても表示されない
+  - 数値は `11_prepare_visualization_data.py` が出力する `data/visualization/` の6つのCSVを読み込む。集計をやり直した場合は、このスクリプトを再実行してダッシュボードのCSVを差し替える
 
 ## ゼミVPSのスペック
 
