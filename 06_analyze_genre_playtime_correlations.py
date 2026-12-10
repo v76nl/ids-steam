@@ -46,35 +46,40 @@ def analyze_genre_playtime_correlations(df: pd.DataFrame) -> pd.DataFrame:
     records = []
     for genre in top_genres:
         genre_df = df_exploded[df_exploded["parsed_genres"] == genre]
-        count = len(genre_df)
-        avg_playtime = round(genre_df["playtime"].mean(), 1)
-        median_playtime = round(genre_df["playtime"].median(), 1)
-
-        record = {
-            "ジャンル": genre,
-            "件数": count,
-            "平均時間(h)": avg_playtime,
-            "中央値時間(h)": median_playtime,
+        # プレイ時間の短いレビューほど Not Recommended が多く、推薦の有無を介した
+        # 見かけの相関が混ざるため、Recommended / Not Recommended 別にも求める
+        subsets = {
+            "全体": genre_df,
+            "Recommended": genre_df[genre_df["recommend"] == "Recommended"],
+            "Not Recommended": genre_df[genre_df["recommend"] == "Not Recommended"],
         }
+        for subset, subset_df in subsets.items():
+            record = {
+                "ジャンル": genre,
+                "対象": subset,
+                "件数": len(subset_df),
+                "平均時間(h)": round(subset_df["playtime"].mean(), 1),
+                "中央値時間(h)": round(subset_df["playtime"].median(), 1),
+            }
 
-        # 6感情それぞれの順位相関 (Spearman) と95%信頼区間
-        for emotion in MAIN_EMOTIONS:
-            rho, low, high, p_value, _ = stats_utils.spearman_with_ci(
-                genre_df["playtime"], genre_df[f"ratio_{emotion}_pct"]
-            )
-            records.append(
-                {
-                    **record,
-                    "感情": emotion,
-                    "順位相関 (Spearman)": round(rho, 4),
-                    "95%CI下限": round(low, 4),
-                    "95%CI上限": round(high, 4),
-                    "p値": p_value,
-                }
-            )
+            # 6感情それぞれの順位相関 (Spearman) と95%信頼区間
+            for emotion in MAIN_EMOTIONS:
+                rho, low, high, p_value, _ = stats_utils.spearman_with_ci(
+                    subset_df["playtime"], subset_df[f"ratio_{emotion}_pct"]
+                )
+                records.append(
+                    {
+                        **record,
+                        "感情": emotion,
+                        "順位相関 (Spearman)": round(rho, 4),
+                        "95%CI下限": round(low, 4),
+                        "95%CI上限": round(high, 4),
+                        "p値": p_value,
+                    }
+                )
 
-    corr_df = pd.DataFrame(records).set_index(["ジャンル", "感情"])
-    # ジャンル×感情の多数の検定を同時に行うため Holm 法で補正する
+    corr_df = pd.DataFrame(records).set_index(["ジャンル", "対象", "感情"])
+    # ジャンル×推薦の有無×感情の多数の検定を同時に行うため Holm 法で補正する
     corr_df["p値 (Holm補正)"] = stats_utils.holm_adjust(corr_df["p値"])
 
     print("\n--- 主要ジャンル別 プレイ時間 vs 6感情順位相関 (Spearman) ---")
