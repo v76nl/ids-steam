@@ -12,6 +12,8 @@ Mendeley DataのSteamデータセット (games.jsonおよびsteam_data.zip) を�
 - パッケージマネージャー: uv
 - データ出典: <https://data.mendeley.com/datasets/jxy85cr3th/2>
 
+今後の研究の目的・問い・手順は [docs/research_plan.md](docs/research_plan.md) にまとめている。
+
 ## 構造
 
 ```text
@@ -41,6 +43,8 @@ ids-steam
 ├── 13_analyze_word_contexts.py        - 低評価側に偏った語の本文での使われ方と、形容詞の否定形の割合
 ├── 14_sample_emotion_validation.py    - 感情モデルの判定を確かめるためのサンプルと判定用シートの作成
 ├── 15_evaluate_emotion_validation.py  - 人手の判定とモデルの判定の一致度 (一致率・κ係数) の計算
+├── docs/
+│   └── research_plan.md                - 研究計画 (グループの合意事項と、問い・手順の提案)
 ├── validation/
 │   ├── guideline.md                    - 感情の判定ガイドライン (手順とラベルの基準)
 │   └── labels_<名前>.csv               - 各判定者のラベル (sample_id・label・memo のみで、本文は含まない)
