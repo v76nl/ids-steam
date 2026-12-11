@@ -27,7 +27,8 @@ ids-steam
 │   ├── analyze_emotions.log            - 感情分析の進捗・エラーログ
 │   ├── fps/                            - FPSタイトルに絞った日本語レビュー (感情分析結果付き) とタイトル一覧
 │   ├── insights/                       - Recommended比較・プレイ時間・ジャンル別感情分析・頻出語集計CSV
-│   └── visualization/                  - ダッシュボード用に整形した集計CSV
+│   ├── visualization/                  - ダッシュボード用に整形した集計CSV
+│   └── topics/                         - 話題分析用のレビュー表とトークン表 (Parquet)
 ├── 01_download_data.py                 - Step 1: データ自動取得・解凍スクリプト
 ├── 02_extract_japanese_reviews.py      - Step 2: 日本語レビュー抽出・集約処理
 ├── 03_analyze_emotions.py              - Step 3: 感情分析処理 (OOM防止追記保存・途中再開レジューム・nohup対応)
@@ -43,6 +44,7 @@ ids-steam
 ├── 13_analyze_word_contexts.py        - 低評価側に偏った語の本文での使われ方と、形容詞の否定形の割合
 ├── 14_sample_emotion_validation.py    - 感情モデルの判定を確かめるためのサンプルと判定用シートの作成
 ├── 15_evaluate_emotion_validation.py  - 人手の判定とモデルの判定の一致度 (一致率・κ係数) の計算
+├── 16_build_token_table.py           - 話題分析の土台。レビューに review_id を付け、形態素解析の結果をトークン表として保存
 ├── docs/
 │   └── research_plan.md                - 研究計画 (グループの合意事項と、問い・手順の提案)
 ├── validation/
@@ -76,6 +78,7 @@ ids-steam
 | **FPS分析** | `uv run 12_analyze_fps_reviews.py` | FPSのレビューを FPS以外のAction と比べ、プレイ時間との相関・タイトル別の感情・頻出語を集計して `data/fps/insights/` へ保存 (FPS抽出の後に実行) |
 | **語の文脈** | `uv run 13_analyze_word_contexts.py` | 「期待」「チーター」「起動」「金」の本文での用法の分類と、「良い」「面白い」などが否定の形で使われる割合を `data/insights/` へ保存 (FPS抽出の後に実行) |
 | **妥当性確認** | `uv run 14_sample_emotion_validation.py` → 判定 → `uv run 15_evaluate_emotion_validation.py` | Recommended / Not Recommended から100件ずつ選んだ判定用シートを作り、人手のラベルとモデルの1位の感情を比べる (手順は `validation/guideline.md`) |
+| **話題分析の準備** | `uv run 16_build_token_table.py` | FPS と FPS 以外の Action のレビューに `review_id` を付け、形態素解析の結果をトークン表として `data/topics/` へ保存する (※注5) |
 | **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
@@ -125,6 +128,8 @@ tail -f data/analyze_emotions.log
 | `data/validation/annotation_sheet.csv` | 判定用シート (本文のみ。モデルの結果と推薦の有無は載せない) |
 | `data/validation/sample_key.csv` | サンプルのモデルの判定と推薦の有無 (判定が終わるまで見ない) |
 | `data/validation/validation_summary.csv` | 判定者・モデルの組ごとの一致率とκ係数 |
+| `data/topics/reviews.parquet` | 話題分析の対象レビュー (`review_id`・グループ・推薦の有無・プレイ時間・Early Access・基本無料かどうか・本文) |
+| `data/topics/tokens.parquet` | 形態素解析の結果 (`review_id`・位置・表層・品詞・見出し語)。1レビュー1回だけ解析し、後続の分析はこの表を使う |
 | `data/visualization/` | ダッシュボード用のCSV (推薦の有無別の1位の感情、プレイ時間相関、ジャンル別・FPS の否定的な感情、形容詞のオッズ比、人手の判定との一致度、入力長の感度分析) |
 | `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
 | `data/fps/japanese_fps_reviews_emotions.csv` | 上記の感情分析結果付き版 |
@@ -171,6 +176,10 @@ tail -f data/analyze_emotions.log
   - `visualization/index.html` をブラウザで開くと表示できる。d3 と集計値をページに埋め込んだ1つのファイルなので、clone したあとデータの取得や集計をしなくても見られ、ネットワークも不要
   - 集計をやり直したら `11_prepare_visualization_data.py` を実行する。`data/visualization/` のCSVを作り、`page_shell.html` に d3・CSV・`dashboard.html` を埋め込んで `index.html` を作り直す。FPS 分析 (12) や妥当性確認 (15) の結果がなければ、そのグラフは省く
   - 感情モデルは悲しみ・怒り・嫌悪の区別が苦手なため、この3つは「否定的」としてまとめて示す
+- 注5：`review_id` とトークン表 (`16_build_token_table.py`)
+  - 元データにはレビューIDがなく、(appid, user, post_date) の組でも重複があるため、(appid, user, post_date, review) のSHA-1ハッシュの先頭16桁を `review_id` とする。同じ入力からは常に同じIDになり、完全に同じレビューは1件にまとめる
+  - 形態素解析 (MeCab + unidic-lite) は1回だけ行い、全トークンを保存する。複合名詞や形容詞の否定などのまとめ方は、後続の分析でこの表から組み立てる
+  - 研究の方針は [docs/research_plan.md](docs/research_plan.md) を参照
 
 ## ゼミVPSのスペック
 
