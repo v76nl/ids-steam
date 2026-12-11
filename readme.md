@@ -45,6 +45,7 @@ ids-steam
 ├── 14_sample_emotion_validation.py    - 感情モデルの判定を確かめるためのサンプルと判定用シートの作成
 ├── 15_evaluate_emotion_validation.py  - 人手の判定とモデルの判定の一致度 (一致率・κ係数) の計算
 ├── 16_build_token_table.py           - 話題分析の土台。レビューに review_id を付け、形態素解析の結果をトークン表として保存
+├── 17_analyze_fps_keyness.py         - 問い1: FPS と FPS 以外の Action を比べた特徴語分析 (対数尤度比・タイトル均等での確認・レビュー例)
 ├── docs/
 │   └── research_plan.md                - 研究計画 (グループの合意事項と、問い・手順の提案)
 ├── validation/
@@ -79,6 +80,7 @@ ids-steam
 | **語の文脈** | `uv run 13_analyze_word_contexts.py` | 「期待」「チーター」「起動」「金」の本文での用法の分類と、「良い」「面白い」などが否定の形で使われる割合を `data/insights/` へ保存 (FPS抽出の後に実行) |
 | **妥当性確認** | `uv run 14_sample_emotion_validation.py` → 判定 → `uv run 15_evaluate_emotion_validation.py` | Recommended / Not Recommended から100件ずつ選んだ判定用シートを作り、人手のラベルとモデルの1位の感情を比べる (手順は `validation/guideline.md`) |
 | **話題分析の準備** | `uv run 16_build_token_table.py` | FPS と FPS 以外の Action のレビューに `review_id` を付け、形態素解析の結果をトークン表として `data/topics/` へ保存する (※注5) |
+| **FPS の特徴語** | `uv run 17_analyze_fps_keyness.py` | 16 のトークン表から複合名詞を作り、FPS に特有の話題語を取り出して `data/topics/insights/` へ保存する (※注6) |
 | **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
@@ -129,6 +131,9 @@ tail -f data/analyze_emotions.log
 | `data/validation/sample_key.csv` | サンプルのモデルの判定と推薦の有無 (判定が終わるまで見ない) |
 | `data/validation/validation_summary.csv` | 判定者・モデルの組ごとの一致率とκ係数 |
 | `data/topics/reviews.parquet` | 話題分析の対象レビュー (`review_id`・グループ・推薦の有無・プレイ時間・Early Access・基本無料かどうか・本文) |
+| `data/topics/insights/fps_keyness.csv` | 語ごとの出現率・log2比・対数尤度比・Holm補正後のp値・出現タイトル数・最多タイトルの占有率・タイトル均等での出現率 |
+| `data/topics/insights/fps_keyness_examples.csv` | FPS で多い上位30語のレビュー例 (なるべく別のタイトルから3件ずつ) |
+| `data/topics/insights/fps_keyness_sensitivity.csv` | 出現レビュー数の下限を 30・50・100 件に変えたときの上位30語の重なり |
 | `data/topics/tokens.parquet` | 形態素解析の結果 (`review_id`・位置・表層・品詞・見出し語)。1レビュー1回だけ解析し、後続の分析はこの表を使う |
 | `data/visualization/` | ダッシュボード用のCSV (推薦の有無別の1位の感情、プレイ時間相関、ジャンル別・FPS の否定的な感情、形容詞のオッズ比、人手の判定との一致度、入力長の感度分析) |
 | `data/fps/japanese_fps_reviews.csv` | FPSタイトルの日本語レビュー (12,426件 / 372タイトル) |
@@ -180,6 +185,11 @@ tail -f data/analyze_emotions.log
   - 元データにはレビューIDがなく、(appid, user, post_date) の組でも重複があるため、(appid, user, post_date, review) のSHA-1ハッシュの先頭16桁を `review_id` とする。同じ入力からは常に同じIDになり、完全に同じレビューは1件にまとめる
   - 形態素解析 (MeCab + unidic-lite) は1回だけ行い、全トークンを保存する。複合名詞や形容詞の否定などのまとめ方は、後続の分析でこの表から組み立てる
   - 研究の方針は [docs/research_plan.md](docs/research_plan.md) を参照
+- 注6：特徴語分析 (`17_analyze_fps_keyness.py`)
+  - 連続する普通名詞をつないだ複合名詞を、レビューごとに1回だけ数える。数詞など普通名詞以外の語で区切るため、「L4D」が「L」になるなど、数字を含む名前は分かれることがある
+  - 語を含むレビュー数の2×2表 (FPS / FPS 以外の Action × 含む / 含まない) から、対数尤度比 G2 と log2 比 (各セルに0.5を足す) を求め、p 値は Holm 法で補正する
+  - 多い側のグループで、出現レビュー数30件以上かつ出現タイトル数10作品以上の語だけを残す (研究計画 5.2)。感度分析として下限50件・100件も試す
+  - 一部の人気タイトルに引っぱられていないかを見るため、タイトルごとの出現率をタイトル均等に平均した値と、FPS で最も多く出るタイトルの占有率も出す。均等平均ではレビュー10件未満のタイトルは除く
 
 ## ゼミVPSのスペック
 
