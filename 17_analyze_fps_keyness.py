@@ -16,6 +16,8 @@ NOT_REC = "Not Recommended"
 MIN_REVIEWS = 30
 SENSITIVITY_MIN_REVIEWS = [30, 50, 100]
 MIN_TITLES = 10
+# 語を含むレビューのうち、1 作品のレビューがこの割合以上を占める語は、作品固有の語として除く
+MAX_TOP_TITLE_SHARE = 50
 # タイトル均等の平均では、レビューが少ないタイトルの出現率が大きくぶれるため除く
 MIN_TITLE_REVIEWS_FOR_WEIGHTING = 10
 TOP_N = 30
@@ -104,14 +106,15 @@ def keyness_table(terms, reviews):
     table["Actionの出現タイトル数"] = titles[ACTION]
     table["方向"] = np.where(table["log2比"] > 0, "FPSで多い", "Actionで多い")
 
-    fps_terms = terms[terms["group"] == FPS]
-    by_title = fps_terms.groupby(["term", "appid"]).size()
-    top_title = by_title.groupby(level="term").idxmax().map(lambda x: x[1])
     title_names = reviews.drop_duplicates("appid").set_index("appid")["game_title"]
-    table["FPSで最多のタイトル"] = top_title.map(title_names)
-    table["最多タイトルの占有率(%)"] = (
-        by_title.groupby(level="term").max() / table["FPS出現レビュー数"] * 100
-    ).round(1)
+    for group, label in [(FPS, "FPS"), (ACTION, "Action")]:
+        by_title = terms[terms["group"] == group].groupby(["term", "appid"]).size()
+        top_title = by_title.groupby(level="term").idxmax().map(lambda x: x[1])
+        table[f"{label}で最多のタイトル"] = top_title.map(title_names)
+        table[f"{label}最多タイトルの占有率(%)"] = (
+            by_title.groupby(level="term").max() / table[f"{label}出現レビュー数"] * 100
+        ).round(1)
+    fps_terms = terms[terms["group"] == FPS]
 
     fps_w = title_weighted_coverage(terms, reviews, FPS)
     action_w = title_weighted_coverage(terms, reviews, ACTION)
@@ -134,18 +137,16 @@ def keyness_table(terms, reviews):
 
 
 def apply_filters(table, min_reviews):
-    # 多い側のグループで、出現レビュー数と出現タイトル数の下限を満たす語だけを残す
-    fps_side = (
-        (table["方向"] == "FPSで多い")
-        & (table["FPS出現レビュー数"] >= min_reviews)
-        & (table["FPSの出現タイトル数"] >= MIN_TITLES)
-    )
-    action_side = (
-        (table["方向"] == "Actionで多い")
-        & (table["Action出現レビュー数"] >= min_reviews)
-        & (table["Actionの出現タイトル数"] >= MIN_TITLES)
-    )
-    kept = table[fps_side | action_side].copy()
+    # 多い側のグループで、出現レビュー数・出現タイトル数の下限と、1 作品への集中の上限を満たす語だけを残す
+    keep = pd.Series(False, index=table.index)
+    for label, direction in [("FPS", "FPSで多い"), ("Action", "Actionで多い")]:
+        keep |= (
+            (table["方向"] == direction)
+            & (table[f"{label}出現レビュー数"] >= min_reviews)
+            & (table[f"{label}の出現タイトル数"] >= MIN_TITLES)
+            & (table[f"{label}最多タイトルの占有率(%)"] < MAX_TOP_TITLE_SHARE)
+        )
+    kept = table[keep].copy()
     kept["p値 (Holm補正)"] = stats_utils.holm_adjust(kept["p値"])
     return kept.sort_values("対数尤度比G2", ascending=False)
 
@@ -229,7 +230,8 @@ def main():
         "log2比",
         "対数尤度比G2",
         "FPSの出現タイトル数",
-        "最多タイトルの占有率(%)",
+        "FPS最多タイトルの占有率(%)",
+        "Action最多タイトルの占有率(%)",
         "タイトル均等でも同じ向き",
         "FPSでの非推薦率(%) (参考)",
     ]
