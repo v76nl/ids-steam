@@ -65,6 +65,9 @@ def extract_unique_words(text: str, tagger: MeCab.Tagger) -> tuple[set[str], set
     nouns = set()
     adjectives = set()
     current_compound = []
+    # 否定と判定した形容詞の直後の「ない」は、UniDic では形容詞「無い」になる。
+    # これを数えると「無い」が否定の数だけ多くなるため、1回だけ読み飛ばす
+    awaiting_negation = False
 
     node = tagger.parseToNode(text)
     while node:
@@ -75,6 +78,16 @@ def extract_unique_words(text: str, tagger: MeCab.Tagger) -> tuple[set[str], set
         features = node.feature.split(",")
         pos = features[0]
         pos_detail = features[1] if len(features) > 1 else ""
+
+        if awaiting_negation:
+            lemma = features[7] if len(features) > 7 else ""
+            if lemma in NEGATION_LEMMAS:
+                awaiting_negation = False
+                if pos == "形容詞":
+                    node = node.next
+                    continue
+            elif node.surface not in SKIP_PARTICLES:
+                awaiting_negation = False
 
         if pos == "名詞" and pos_detail not in ["代名詞", "数詞"]:
             current_compound.append(node.surface)
@@ -95,6 +108,7 @@ def extract_unique_words(text: str, tagger: MeCab.Tagger) -> tuple[set[str], set
                     # 「面白くない」を「面白い」と数えると評価が逆になるため、否定の形は別の語にする
                     if is_negated(node):
                         adjectives.add(negated_form(base_form))
+                        awaiting_negation = True
                     else:
                         adjectives.add(base_form)
 
