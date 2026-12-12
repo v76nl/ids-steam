@@ -154,6 +154,11 @@ tail -f data/analyze_emotions.log
 3,100万件以上のユーザーレビュー (レビュー数25件未満のタイトルは除外)。解凍後は `AppID_レビュー数.csv` の形式で個別格納。
 
 - **CSVデータ項目**: `user`, `playtime`, `post_date`, `helpfulness`, `review`, `recommend`, `early_access_review`, `appid`, `game_title`, `genres`, `source_file`
+- **プレイ時間 (`playtime`) の定義**: レビューを書いた時点の値ではなく、データを集めた時点 (2024 年 11 月〜2025 年 1 月) までの累計である可能性が高い。理由は次のとおり
+  - データセットの説明 ([Mendeley Data](https://data.mendeley.com/datasets/jxy85cr3th/2)) によると、レビューは [steam-review-scraper](https://pypi.org/project/steam-review-scraper/) (0.1.0) で Steam のコミュニティページから集めた
+  - そのソースコード ([GitHub](https://github.com/Zhihan-Zhu/steam-review-scraper) の `steam_review_scraper/scraper.py`) は、レビュー欄の時間表示 (`div.hours`) の先頭の数字を取り出している
+  - コミュニティページの時間表示は、通常「◯ hrs on record」(閲覧時点の累計) である。ツールの README にも「total playtime」とある
+  - ただし、集めた当時のページの表記は確かめていない。ソースコードは GitHub の master ブランチを読んだもので、配布されている 0.1.0 と同じかは照らし合わせていない
 
 ---
 
