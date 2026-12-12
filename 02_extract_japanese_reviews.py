@@ -24,7 +24,8 @@ def main():
 
     # CSVファイルのリストを取得
     search_path = os.path.join(extract_dir, "**", "*.csv")
-    csv_files = glob.glob(search_path, recursive=True)
+    # 出力の行の順がファイルシステムの並びに左右されないよう、パスの順に処理する
+    csv_files = sorted(glob.glob(search_path, recursive=True))
     print(f"処理対象のCSVファイルは合計 {len(csv_files)} 件です。")
 
     if os.path.exists(output_csv):
