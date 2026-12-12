@@ -12,7 +12,7 @@ Mendeley DataのSteamデータセット (games.jsonおよびsteam_data.zip) を�
 - パッケージマネージャー: uv
 - データ出典: <https://data.mendeley.com/datasets/jxy85cr3th/2>
 
-今後の研究の目的・問い・手順は [docs/research_plan.md](docs/research_plan.md) にまとめている。
+今後の研究の目的・問い・手順は [docs/research_plan.md](docs/research_plan.md) にまとめている。参考文献の書誌情報は [docs/references.md](docs/references.md) にまとめている。
 
 ## 構造
 
@@ -47,6 +47,7 @@ ids-steam
 ├── 16_build_token_table.py           - 話題分析の土台。レビューに review_id を付け、形態素解析の結果をトークン表として保存
 ├── 17_analyze_fps_keyness.py         - 問い1: FPS と FPS 以外の Action を比べた特徴語分析 (対数尤度比・タイトル均等での確認・レビュー例)
 ├── docs/
+│   ├── references.md                   - 参考文献の書誌情報 (題名・著者・掲載先・URL)
 │   └── research_plan.md                - 研究計画 (グループの合意事項と、問い・手順の提案)
 ├── validation/
 │   ├── guideline.md                    - 感情の判定ガイドライン (手順とラベルの基準)
