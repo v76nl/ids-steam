@@ -131,7 +131,7 @@ tail -f data/analyze_emotions.log
 | `data/validation/annotation_sheet.csv` | 判定用シート (本文のみ。モデルの結果と推薦の有無は載せない) |
 | `data/validation/sample_key.csv` | サンプルのモデルの判定と推薦の有無 (判定が終わるまで見ない) |
 | `data/validation/validation_summary.csv` | 判定者・モデルの組ごとの一致率とκ係数 |
-| `data/topics/reviews.parquet` | 話題分析の対象レビュー (`review_id`・グループ・推薦の有無・プレイ時間・Early Access・基本無料かどうか・本文) |
+| `data/topics/reviews.parquet` | 話題分析の対象レビュー (`review_id`・`review_no`・グループ・推薦の有無・プレイ時間・Early Access・基本無料かどうか・本文) |
 | `data/topics/insights/fps_keyness.csv` | 語ごとの出現率・log2比・対数尤度比・Holm補正後のp値・出現タイトル数・最多タイトルの占有率・タイトル均等での出現率 |
 | `data/topics/insights/fps_keyness_examples.csv` | FPS で多い上位30語のレビュー例 (なるべく別のタイトルから3件ずつ) |
 | `data/topics/insights/fps_keyness_sensitivity.csv` | 出現レビュー数の下限を 30・50・100 件に変えたときの上位30語の重なり |
@@ -184,6 +184,7 @@ tail -f data/analyze_emotions.log
   - 感情モデルは悲しみ・怒り・嫌悪の区別が苦手なため、この3つは「否定的」としてまとめて示す
 - 注5：`review_id` とトークン表 (`16_build_token_table.py`)
   - 元データにはレビューIDがなく、(appid, user, post_date) の組でも重複があるため、(appid, user, post_date, review) のSHA-1ハッシュの先頭16桁を `review_id` とする。同じ入力からは常に同じIDになり、完全に同じレビューは1件にまとめる
+  - `review_id` は呼びにくいため、呼び名用の連番 `review_no` も付ける。FPS は `F00001`、FPS 以外の Action は `A000001` の形。行の順ではなく appid・投稿日・`review_id` の順に振るので、データを作り直しても同じ番号になる。データをつなぐときは `review_id` を使う
   - 形態素解析 (MeCab + unidic-lite) は1回だけ行い、全トークンを保存する。複合名詞や形容詞の否定などのまとめ方は、後続の分析でこの表から組み立てる
   - 研究の方針は [docs/research_plan.md](docs/research_plan.md) を参照
 - 注6：特徴語分析 (`17_analyze_fps_keyness.py`)
