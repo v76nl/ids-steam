@@ -80,10 +80,11 @@ def apply_japanese_filter(reviews_df):
     # レビュー本文の列から欠損値を除外するための準備
     review_series = reviews_df["review"].fillna("")
 
+    # pandas 3 の文字列型 (pyarrow) の正規表現は \u の書き方を受け付けないため、Python の文字列で文字そのものに変換して渡す
     has_continuous_hiragana = review_series.str.contains(
-        r"[\u3040-\u309F]{2,}", regex=True
+        "[\u3040-\u309F]{2,}", regex=True
     )
-    kana_character_count = review_series.str.count(r"[\u3040-\u309F\u30A0-\u30FF]")
+    kana_character_count = review_series.str.count("[\u3040-\u309F\u30A0-\u30FF]")
     total_review_length = review_series.str.len().replace(0, 1)
     kana_density_ratio = kana_character_count / total_review_length
 
