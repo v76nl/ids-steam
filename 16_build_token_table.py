@@ -15,8 +15,10 @@ OUTPUT_DIR = "data/topics"
 REVIEWS_PARQUET = os.path.join(OUTPUT_DIR, "reviews.parquet")
 TOKENS_PARQUET = os.path.join(OUTPUT_DIR, "tokens.parquet")
 TARGET_GROUPS = ["FPS", "FPS以外のAction"]
+REVIEW_NO_PREFIX = {"FPS": "F", "FPS以外のAction": "A"}
 REVIEW_COLUMNS = [
     "review_id",
+    "review_no",
     "group",
     "appid",
     "game_title",
@@ -40,6 +42,21 @@ def make_review_id(df):
     return key.map(lambda s: hashlib.sha1(s.encode("utf-8")).hexdigest()[:16])
 
 
+def make_review_no(df):
+    # 会話や資料で呼びやすい番号 (F00001 など)。行の順ではなく
+    # appid・投稿日・review_id の順に振るので、データを作り直しても変わらない
+    order = df.assign(
+        _appid=pd.to_numeric(df["appid"]),
+        _date=pd.to_datetime(df["post_date"], format="%B %d, %Y", errors="coerce"),
+    ).sort_values(["_appid", "_date", "review_id"], na_position="last")
+    review_no = pd.Series(index=df.index, dtype=str)
+    for name, g in order.groupby("group", sort=False):
+        width = len(str(len(g)))
+        numbers = range(1, len(g) + 1)
+        review_no[g.index] = [f"{REVIEW_NO_PREFIX[name]}{n:0{width}d}" for n in numbers]
+    return review_no
+
+
 def load_reviews():
     all_df = pd.read_csv(ALL_EMOTIONS_CSV, dtype={"appid": str})
     all_df["recommend"] = all_df["recommend"].astype(str).str.strip()
@@ -59,6 +76,7 @@ def load_reviews():
     before = len(df)
     df = df.drop_duplicates("review_id").reset_index(drop=True)
     print(f"完全に同じレビューを {before - len(df)} 件まとめた")
+    df["review_no"] = make_review_no(df)
     return df[REVIEW_COLUMNS]
 
 
