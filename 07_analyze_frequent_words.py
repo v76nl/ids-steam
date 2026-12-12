@@ -131,7 +131,8 @@ def get_top_df(
     n_not_rec: int,
     prefix: str,
 ) -> pd.DataFrame:
-    top_items = counter_all.most_common(100)
+    # 同じ件数の語は、集合の反復順 (実行ごとに変わる) に左右されないよう、語の順で並べる
+    top_items = sorted(counter_all.items(), key=lambda kv: (-kv[1], kv[0]))[:100]
     data = []
     for word, _ in top_items:
         a = counter_rec[word]
