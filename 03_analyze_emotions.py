@@ -36,6 +36,8 @@ ALL_EMOTIONS_JP = list(EMOTION_LABELS_JP.values())
 # モデルは128トークン以下のSNS投稿で学習されているため、長いレビューは
 # 文の切れ目で128トークン以下の区間に分けて推論し、トークン数で重み付け平均する
 MODEL_MAX_TOKENS = 128
+# モデルが更新されても同じ結果を再現できるよう、使った版 (Hugging Face のコミット) を固定する
+MODEL_REVISION = "4017945a83921e59f7c55b8294ca418a97ee567f"
 SENTENCE_END = re.compile(r"(?<=[。．！？!?\n])")
 
 
@@ -76,10 +78,12 @@ class EmotionAnalyzer:
                 f"PyTorch CPU並列処理スレッド数を {num_cores} に設定しました (Intel AMX / AVX-512 最適化)"
             )
 
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForSequenceClassification.from_pretrained(model_name).to(
-            self.device
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            model_name, revision=MODEL_REVISION
         )
+        self.model = AutoModelForSequenceClassification.from_pretrained(
+            model_name, revision=MODEL_REVISION
+        ).to(self.device)
         self.model.eval()
 
         self.id2label = self.model.config.id2label
