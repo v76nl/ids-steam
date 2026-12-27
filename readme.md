@@ -46,6 +46,7 @@ ids-steam
 ├── 15_evaluate_emotion_validation.py  - 人手の判定とモデルの判定の一致度 (一致率・κ係数) の計算
 ├── 16_build_token_table.py           - 話題分析の土台。レビューに review_id を付け、形態素解析の結果をトークン表として保存
 ├── 17_analyze_fps_keyness.py         - 問い1: FPS と FPS 以外の Action を比べた特徴語分析 (対数尤度比・タイトル均等での確認・レビュー例)
+├── 20_analyze_fps_playtime.py        - FPS のタイトルごとのプレイ時間の分布と、上位 20% のレビューの特徴 (推薦率・文字数・話題語)
 ├── docs/
 │   ├── references.md                   - 参考文献の書誌情報 (題名・著者・掲載先・URL)
 │   └── research_plan.md                - 研究計画 (グループの合意事項と、問い・手順の提案)
@@ -82,6 +83,7 @@ ids-steam
 | **妥当性確認** | `uv run 14_sample_emotion_validation.py` → 判定 → `uv run 15_evaluate_emotion_validation.py` | Recommended / Not Recommended から100件ずつ選んだ判定用シートを作り、人手のラベルとモデルの1位の感情を比べる (手順は `validation/guideline.md`) |
 | **話題分析の準備** | `uv run 16_build_token_table.py` | FPS と FPS 以外の Action のレビューに `review_id` を付け、形態素解析の結果をトークン表として `data/topics/` へ保存する (※注5) |
 | **FPS の特徴語** | `uv run 17_analyze_fps_keyness.py` | 16 のトークン表から複合名詞を作り、FPS に特有の話題語を取り出して `data/topics/insights/` へ保存する (※注6) |
+| **長く遊んだ人の特徴** | `uv run 20_analyze_fps_playtime.py` | レビュー 50 件以上の FPS タイトルごとに、プレイ時間の上位 20% と残りを比べて `data/topics/insights/` へ保存する (16 の出力が必要) |
 | **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
