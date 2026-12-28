@@ -29,17 +29,16 @@ ids-steam
 │   ├── insights/                       - Recommended比較・プレイ時間・ジャンル別感情分析・頻出語集計CSV
 │   ├── visualization/                  - ダッシュボード用に整形した集計CSV
 │   └── topics/                         - 話題分析用のレビュー表とトークン表 (Parquet)
-├── 01_download_data.py                 - Step 1: データ自動取得・解凍スクリプト
-├── 02_extract_japanese_reviews.py      - Step 2: 日本語レビュー抽出・集約処理
-├── 03_analyze_emotions.py              - Step 3: 感情分析処理 (OOM防止追記保存・途中再開レジューム・nohup対応)
-├── 04_analyze_review_correlations.py   - Step 4: Recommended/Not Recommended比較・プレイ時間別感情相関の集計
-├── 05_analyze_genre_emotions.py        - Step 3-2: ジャンル別の感情抽出
-├── 06_analyze_genre_playtime_correlations.py - Step 4-2: ジャンル別の相関分析 (全体・推薦の有無別)
-├── 07_analyze_frequent_words.py        - Step 5: 頻出語 (複合名詞および形容詞原形、否定形は別の語) の抽出・パーセンテージ算出
+├── 01_download_data.py                 - データ自動取得・解凍スクリプト
+├── 02_extract_japanese_reviews.py      - 日本語レビュー抽出・集約処理
+├── 03_analyze_emotions.py              - 感情分析処理 (OOM防止追記保存・途中再開レジューム・nohup対応)
+├── 04_analyze_review_correlations.py   - Recommended/Not Recommended比較・プレイ時間別感情相関の集計
+├── 05_analyze_genre_emotions.py        - ジャンル別の感情抽出
+├── 06_analyze_genre_playtime_correlations.py - ジャンル別の相関分析 (全体・推薦の有無別)
+├── 07_analyze_frequent_words.py        - 頻出語 (複合名詞および形容詞原形、否定形は別の語) の抽出・パーセンテージ算出
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
-├── 90_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形し、単体で開けるページを生成
 ├── 12_analyze_fps_reviews.py          - FPSレビューの分析 (FPS以外のActionとの比較・プレイ時間相関・タイトル別・頻出語)
 ├── 13_analyze_word_contexts.py        - 低評価側に偏った語の本文での使われ方と、形容詞の否定形の割合
 ├── 14_sample_emotion_validation.py    - 感情モデルの判定を確かめるためのサンプルと判定用シートの作成
@@ -52,6 +51,7 @@ ids-steam
 ├── 21_analyze_categories.py          - 判定をレビュー単位にまとめ、推薦とプレイ時間との結び付きを集計
 ├── 22_build_category_report.py       - カテゴリの集計を 1 枚の HTML にまとめる
 ├── 23_export_category_report.py      - その HTML から PDF と画像を作る
+├── 90_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形し、単体で開けるページを生成
 ├── category_results/                  - カテゴリ判定の結果 (AI による仮の結果、※注8)。本文は含まない
 ├── docs/
 │   ├── segmentation_rules.md           - 文章の区切りルール
@@ -75,29 +75,29 @@ ids-steam
 
 ## 実行方法
 
-各スクリプトを順番に実行することで、データの取得から分析までを一貫して行うことができます。
+番号の順に実行すると、データの取得から分析までを一貫して行えます。`09` と `10` は旧版のデータを移行するためのもので、通常は実行しません。`90` は集計結果を集めてダッシュボードを作るので、ほかの分析のあとに実行します (`11` は欠番)。
 
-| ステップ | コマンド | 実行内容 |
+| 処理 | コマンド | 実行内容 |
 | --- | --- | --- |
-| **Step 1** | `uv run 01_download_data.py` | Mendeleyからデータのダウンロードおよび解凍を実行 (初回のみ) |
-| **Step 2** | `uv run 02_extract_japanese_reviews.py` | 全レビューCSVから日本語レビューを抽出して `japanese_steam_reviews.csv` へ保存 |
-| **Step 3** | `uv run 03_analyze_emotions.py` | `japanese_steam_reviews.csv` の全件に対して感情分析を実行 (CUDA対応GPUがあれば自動で使用。GPUなしのVPSでは約30時間) |
-| **Step 3-2**| `uv run 05_analyze_genre_emotions.py` | ゲームジャンル別の感情プロファイルおよび評価構成の集計分析 |
-| **Step 4** | `uv run 04_analyze_review_correlations.py` | Recommended / Not Recommended の感情比較およびプレイ時間別感情相関の定量分析 |
-| **Step 4-2**| `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 (全体と、Recommended / Not Recommended 別) |
-| **Step 5** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出。「面白くない」のような否定形は「面白い」と別の語として数える |
+| **データ取得** | `uv run 01_download_data.py` | Mendeleyからデータのダウンロードおよび解凍を実行 (初回のみ) |
+| **日本語レビュー抽出** | `uv run 02_extract_japanese_reviews.py` | 全レビューCSVから日本語レビューを抽出して `japanese_steam_reviews.csv` へ保存 |
+| **感情分析** | `uv run 03_analyze_emotions.py` | `japanese_steam_reviews.csv` の全件に対して感情分析を実行 (CUDA対応GPUがあれば自動で使用。GPUなしのVPSでは約30時間) |
+| **推薦の有無別の比較** | `uv run 04_analyze_review_correlations.py` | Recommended / Not Recommended の感情比較およびプレイ時間別感情相関の定量分析 |
+| **ジャンル別の感情** | `uv run 05_analyze_genre_emotions.py` | ゲームジャンル別の感情プロファイルおよび評価構成の集計分析 |
+| **ジャンル別の相関** | `uv run 06_analyze_genre_playtime_correlations.py` | 各ゲームジャンル内でのプレイ時間と感情割合の相関分析 (全体と、Recommended / Not Recommended 別) |
+| **頻出語** | `uv run 07_analyze_frequent_words.py` | 頻出語 (複合名詞および形容詞原形) の抽出とパーセンテージ算出。「面白くない」のような否定形は「面白い」と別の語として数える |
 | **FPS抽出** | `uv run 08_extract_fps_reviews.py` | FPSタグが票数5位以内かつジャンルにActionを含むタイトルのレビューを `data/fps/` へ抽出 (`--max-rank`, `--genre` で条件変更可) |
 | **FPS分析** | `uv run 12_analyze_fps_reviews.py` | FPSのレビューを FPS以外のAction と比べ、プレイ時間との相関・タイトル別の感情・頻出語を集計して `data/fps/insights/` へ保存 (FPS抽出の後に実行) |
 | **語の文脈** | `uv run 13_analyze_word_contexts.py` | 「期待」「チーター」「起動」「金」の本文での用法の分類と、「良い」「面白い」などが否定の形で使われる割合を `data/insights/` へ保存 (FPS抽出の後に実行) |
 | **妥当性確認** | `uv run 14_sample_emotion_validation.py` → 判定 → `uv run 15_evaluate_emotion_validation.py` | Recommended / Not Recommended から100件ずつ選んだ判定用シートを作り、人手のラベルとモデルの1位の感情を比べる (手順は `validation/guideline.md`) |
 | **話題分析の準備** | `uv run 16_build_token_table.py` | FPS と FPS 以外の Action のレビューに `review_id` を付け、形態素解析の結果をトークン表として `data/topics/` へ保存する (※注5) |
 | **FPS の特徴語** | `uv run 17_analyze_fps_keyness.py` | 16 のトークン表から複合名詞を作り、FPS に特有の話題語を取り出して `data/topics/insights/` へ保存する (※注6) |
-| **長く遊んだ人の特徴** | `uv run 20_analyze_fps_playtime.py` | レビュー 50 件以上の FPS タイトルごとに、プレイ時間の上位 20% と残りを比べて `data/topics/insights/` へ保存する (16 の出力が必要) |
 | **区間に分ける** | `uv run 18_split_review_segments.py` | FPS のレビューを [区切りのルール](docs/segmentation_rules.md) で分け、`data/topics/fps_review_segments.csv` へ保存する (16 の出力が必要) |
 | **カテゴリの判定** | `python3 19_classify_segments.py docs/category_definitions.md data/topics/fps_review_segments.csv <出力フォルダ>` | Ollama の `gemma4:26b-a4b` で判定する。止まっても同じコマンドで続きから再開できる (RTX 5060 Ti で約 6 時間半) |
+| **長く遊んだ人の特徴** | `uv run 20_analyze_fps_playtime.py` | レビュー 50 件以上の FPS タイトルごとに、プレイ時間の上位 20% と残りを比べて `data/topics/insights/` へ保存する (16 の出力が必要) |
 | **カテゴリの集計** | `uv run 21_analyze_categories.py category_results/labels.jsonl data/topics/fps_review_segments.csv category_results` | 判定を集計して `category_results/` へ保存する (※注8) |
 | **カテゴリの図** | `uv run 22_build_category_report.py` → `uv run --with pymupdf 23_export_category_report.py <Edge か Chrome の実行ファイル> <作業用フォルダ>` | 集計結果から HTML と、PDF・画像を作る |
-| **可視化** | `uv run 90_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
+| **可視化** | `uv run 90_prepare_visualization_data.py` | 04〜07 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
@@ -117,7 +117,7 @@ uv run ruff format .
 長時間かかる処理を安全に完走させるため、`nohup` での実行を推奨します。
 
 ```bash
-# Step 3 のバックグラウンド実行
+# 03 のバックグラウンド実行
 nohup uv run 03_analyze_emotions.py > data/analyze_emotions.log 2>&1 &
 
 # リアルタイムの進捗ログ確認
@@ -213,7 +213,7 @@ tail -f data/analyze_emotions.log
   - 多い側のグループで、出現レビュー数30件以上かつ出現タイトル数10作品以上の語だけを残す。さらに、その語を含むレビューの半分以上が同じ 1 作品のものである語も除く (研究計画 5.2)。感度分析として下限50件・100件も試す
   - 一部の人気タイトルに引っぱられていないかを見るため、タイトルごとの出現率をタイトル均等に平均した値と、各グループで最も多く出るタイトルの占有率も出す。均等平均ではレビュー10件未満のタイトルは除く
 - 注7：再現性
-  - まっさらな clone で 02・04〜08・11〜17 を実行し直し、出力が今の結果と一致することを確かめた (2026-12-12)。01 (ダウンロード) と 03 (GPU での推論、約30分) は実行していない
+  - まっさらな clone で 02・04〜08・12〜17・90 (当時は 11) を実行し直し、出力が今の結果と一致することを確かめた (2026-12-12)。20 と 21 も同じように確かめた (2026-12-28、21 は保存してある判定結果を使用)。01 (ダウンロード) と 03 (GPU での推論、約30分) は実行していない
   - 依存パッケージの版は `uv.lock` で固定している。Python は 3.12 (VPS) と 3.13 (korakuen、手元) が混在しているが、出力に差は出なかった
   - 03 の感情モデルは Hugging Face の版 (コミット) を固定して読み込む。GPU と CPU では、小数点以下の細かい桁が一致しないことがある
   - 02 は CSV をパスの順に読む。今のデータはこの修正の前に作ったもので、行の中身は同じだが行の順が違う。行の順は 03 以降に引き継がれるので、すべてを作り直すと、無作為に選ぶもの (14 の妥当性確認のサンプル、13・17 のレビュー例) が今と変わる
