@@ -39,7 +39,7 @@ ids-steam
 ├── 08_extract_fps_reviews.py           - FPSタイトル (FPSタグ5位以内かつAction) のレビュー抽出
 ├── 09_recover_raw_emotion_scores.py    - 旧版03のsigmoid適用済みスコアを回帰値へ戻す変換 (1回限りの移行用)
 ├── 10_filter_non_japanese_reviews.py   - 旧版02で抽出した既存CSVに言語判定 (注1の二次フィルター) を後からかける (1回限りの移行用)
-├── 11_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形し、単体で開けるページを生成
+├── 90_prepare_visualization_data.py   - 集計結果をダッシュボード用のCSVに整形し、単体で開けるページを生成
 ├── 12_analyze_fps_reviews.py          - FPSレビューの分析 (FPS以外のActionとの比較・プレイ時間相関・タイトル別・頻出語)
 ├── 13_analyze_word_contexts.py        - 低評価側に偏った語の本文での使われ方と、形容詞の否定形の割合
 ├── 14_sample_emotion_validation.py    - 感情モデルの判定を確かめるためのサンプルと判定用シートの作成
@@ -63,7 +63,7 @@ ids-steam
 │   ├── guideline.md                    - 感情の判定ガイドライン (手順とラベルの基準)
 │   └── labels_<名前>.csv               - 各判定者のラベル (sample_id・label・memo のみで、本文は含まない)
 ├── visualization/
-│   ├── index.html                      - 分析結果のダッシュボード。ブラウザで直接開ける (11が生成、※注4)
+│   ├── index.html                      - 分析結果のダッシュボード。ブラウザで直接開ける (90が生成、※注4)
 │   ├── dashboard.html                  - ダッシュボードのページ本体 (グラフの描画処理)
 │   ├── page_shell.html                 - index.html の外枠 (配色・データの読み込み)
 │   └── vendor/                         - グラフ描画ライブラリ d3 (v7.9.2) とそのライセンス
@@ -97,7 +97,7 @@ ids-steam
 | **カテゴリの判定** | `python3 19_classify_segments.py docs/category_definitions.md data/topics/fps_review_segments.csv <出力フォルダ>` | Ollama の `gemma4:26b-a4b` で判定する。止まっても同じコマンドで続きから再開できる (RTX 5060 Ti で約 6 時間半) |
 | **カテゴリの集計** | `uv run 21_analyze_categories.py category_results/labels.jsonl data/topics/fps_review_segments.csv category_results` | 判定を集計して `category_results/` へ保存する (※注8) |
 | **カテゴリの図** | `uv run 22_build_category_report.py` → `uv run --with pymupdf 23_export_category_report.py <Edge か Chrome の実行ファイル> <作業用フォルダ>` | 集計結果から HTML と、PDF・画像を作る |
-| **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
+| **可視化** | `uv run 90_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
 ### コードの自動整形・静的解析 (Ruff)
@@ -200,7 +200,7 @@ tail -f data/analyze_emotions.log
   - ジャンル間の比較には Recommended 割合の差がそのまま表れるため、おすすめ別の平均を全体の Recommended 割合で重み付けし直した推薦率調整済み平均 (直接標準化) も出す。1レビューが複数ジャンルに属するため、ジャンル間の値は独立ではない
 - 注4：ダッシュボード (`visualization/`)
   - `visualization/index.html` をブラウザで開くと表示できる。d3 と集計値をページに埋め込んだ1つのファイルなので、clone したあとデータの取得や集計をしなくても見られ、ネットワークも不要
-  - 集計をやり直したら `11_prepare_visualization_data.py` を実行する。`data/visualization/` のCSVを作り、`page_shell.html` に d3・CSV・`dashboard.html` を埋め込んで `index.html` を作り直す。FPS 分析 (12) や妥当性確認 (15) の結果がなければ、そのグラフは省く
+  - 集計をやり直したら `90_prepare_visualization_data.py` を実行する。`data/visualization/` のCSVを作り、`page_shell.html` に d3・CSV・`dashboard.html` を埋め込んで `index.html` を作り直す。FPS 分析 (12) や妥当性確認 (15) の結果がなければ、そのグラフは省く
   - 感情モデルは悲しみ・怒り・嫌悪の区別が苦手なため、この3つは「否定的」としてまとめて示す
 - 注5：`review_id` とトークン表 (`16_build_token_table.py`)
   - 元データにはレビューIDがなく、(appid, user, post_date) の組でも重複があるため、(appid, user, post_date, review) のSHA-1ハッシュの先頭16桁を `review_id` とする。同じ入力からは常に同じIDになり、完全に同じレビューは1件にまとめる
@@ -217,7 +217,7 @@ tail -f data/analyze_emotions.log
   - 依存パッケージの版は `uv.lock` で固定している。Python は 3.12 (VPS) と 3.13 (korakuen、手元) が混在しているが、出力に差は出なかった
   - 03 の感情モデルは Hugging Face の版 (コミット) を固定して読み込む。GPU と CPU では、小数点以下の細かい桁が一致しないことがある
   - 02 は CSV をパスの順に読む。今のデータはこの修正の前に作ったもので、行の中身は同じだが行の順が違う。行の順は 03 以降に引き継がれるので、すべてを作り直すと、無作為に選ぶもの (14 の妥当性確認のサンプル、13・17 のレビュー例) が今と変わる
-  - 11 の「入力長による1位の感情の一致率」のグラフは、`data/japanese_steam_reviews_emotions_maxlen512.csv` (長いレビューを区切る前の 03 の出力) がある場合だけ作られる。このファイルは `528a097` より前の 03 で作ったもので、今のスクリプトでは作れない
+  - 90 の「入力長による1位の感情の一致率」のグラフは、`data/japanese_steam_reviews_emotions_maxlen512.csv` (長いレビューを区切る前の 03 の出力) がある場合だけ作られる。このファイルは `528a097` より前の 03 で作ったもので、今のスクリプトでは作れない
 
 - 注8：カテゴリ判定は AI による仮の結果
   - 人の判定とまだ比べていないため、結論には使わない。確かめる手順と基準は [docs/category_validation.md](docs/category_validation.md) にある
