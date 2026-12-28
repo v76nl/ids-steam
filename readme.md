@@ -46,8 +46,17 @@ ids-steam
 ├── 15_evaluate_emotion_validation.py  - 人手の判定とモデルの判定の一致度 (一致率・κ係数) の計算
 ├── 16_build_token_table.py           - 話題分析の土台。レビューに review_id を付け、形態素解析の結果をトークン表として保存
 ├── 17_analyze_fps_keyness.py         - 問い1: FPS と FPS 以外の Action を比べた特徴語分析 (対数尤度比・タイトル均等での確認・レビュー例)
+├── 18_split_review_segments.py       - FPS のレビューを、区切りのルールに従って区間に分ける
+├── 19_classify_segments.py           - 区間ごとのカテゴリ・肯否・要望を、ローカル LLM (Ollama) で判定
 ├── 20_analyze_fps_playtime.py        - FPS のタイトルごとのプレイ時間の分布と、上位 20% のレビューの特徴 (推薦率・文字数・話題語)
+├── 21_analyze_categories.py          - 判定をレビュー単位にまとめ、推薦とプレイ時間との結び付きを集計
+├── 22_build_category_report.py       - カテゴリの集計を 1 枚の HTML にまとめる
+├── 23_export_category_report.py      - その HTML から PDF と画像を作る
+├── category_results/                  - カテゴリ判定の結果 (AI による仮の結果、※注8)。本文は含まない
 ├── docs/
+│   ├── segmentation_rules.md           - 文章の区切りルール
+│   ├── category_definitions.md         - カテゴリ・肯否・要望の定義表
+│   ├── category_validation.md          - AI の判定を人の判定と比べる手順と、集計の手順
 │   ├── references.md                   - 参考文献の書誌情報 (題名・著者・掲載先・URL)
 │   └── research_plan.md                - 研究計画 (グループの合意事項と、問い・手順の提案)
 ├── validation/
@@ -84,6 +93,10 @@ ids-steam
 | **話題分析の準備** | `uv run 16_build_token_table.py` | FPS と FPS 以外の Action のレビューに `review_id` を付け、形態素解析の結果をトークン表として `data/topics/` へ保存する (※注5) |
 | **FPS の特徴語** | `uv run 17_analyze_fps_keyness.py` | 16 のトークン表から複合名詞を作り、FPS に特有の話題語を取り出して `data/topics/insights/` へ保存する (※注6) |
 | **長く遊んだ人の特徴** | `uv run 20_analyze_fps_playtime.py` | レビュー 50 件以上の FPS タイトルごとに、プレイ時間の上位 20% と残りを比べて `data/topics/insights/` へ保存する (16 の出力が必要) |
+| **区間に分ける** | `uv run 18_split_review_segments.py` | FPS のレビューを [区切りのルール](docs/segmentation_rules.md) で分け、`data/topics/fps_review_segments.csv` へ保存する (16 の出力が必要) |
+| **カテゴリの判定** | `python3 19_classify_segments.py docs/category_definitions.md data/topics/fps_review_segments.csv <出力フォルダ>` | Ollama の `gemma4:26b-a4b` で判定する。止まっても同じコマンドで続きから再開できる (RTX 5060 Ti で約 6 時間半) |
+| **カテゴリの集計** | `uv run 21_analyze_categories.py category_results/labels.jsonl data/topics/fps_review_segments.csv category_results` | 判定を集計して `category_results/` へ保存する (※注8) |
+| **カテゴリの図** | `uv run 22_build_category_report.py` → `uv run --with pymupdf 23_export_category_report.py <Edge か Chrome の実行ファイル> <作業用フォルダ>` | 集計結果から HTML と、PDF・画像を作る |
 | **可視化** | `uv run 11_prepare_visualization_data.py` | Step 4〜5 の集計結果と、FPS 分析 (12)・妥当性確認 (15) の結果をダッシュボード用のCSVに整形して `data/visualization/` へ保存し、`visualization/index.html` を作り直す (※注4) |
 | (テスト) | `uv run 03_analyze_emotions.py 100` | 指定件数 (例: 100件) をランダム抽出して感情分析を実行 |
 
@@ -205,6 +218,11 @@ tail -f data/analyze_emotions.log
   - 03 の感情モデルは Hugging Face の版 (コミット) を固定して読み込む。GPU と CPU では、小数点以下の細かい桁が一致しないことがある
   - 02 は CSV をパスの順に読む。今のデータはこの修正の前に作ったもので、行の中身は同じだが行の順が違う。行の順は 03 以降に引き継がれるので、すべてを作り直すと、無作為に選ぶもの (14 の妥当性確認のサンプル、13・17 のレビュー例) が今と変わる
   - 11 の「入力長による1位の感情の一致率」のグラフは、`data/japanese_steam_reviews_emotions_maxlen512.csv` (長いレビューを区切る前の 03 の出力) がある場合だけ作られる。このファイルは `528a097` より前の 03 で作ったもので、今のスクリプトでは作れない
+
+- 注8：カテゴリ判定は AI による仮の結果
+  - 人の判定とまだ比べていないため、結論には使わない。確かめる手順と基準は [docs/category_validation.md](docs/category_validation.md) にある
+  - 19 は同じ設定でも結果が完全には一致しない (お試しの 100 レビューで、判定がすべて一致した区間は 88.2%)。集計を再現するときは、保存してある `category_results/labels.jsonl` を使う
+  - `labels.jsonl` はレビューの番号と、区間ごとのカテゴリ・肯否・要望だけを持ち、本文は含まない。判定の条件は `conditions.json` に記録している
 
 ## ゼミVPSのスペック
 
