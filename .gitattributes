@@ -1,0 +1,5 @@
+*.pdf binary
+# 改行が変わるとハッシュや再生成の結果が合わなくなる
+category_results/*.jsonl text eol=lf
+category_results/*.html text eol=lf
+category_results/*.json text eol=lf

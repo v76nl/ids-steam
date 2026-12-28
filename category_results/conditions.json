@@ -1,0 +1,15 @@
+{
+ "model": "gemma4:26b-a4b",
+ "model_digest": "001e5dafc3c77684c2307ebc6ab8e336e10c9b18eca52acf547d72fc83c3ca8c",
+ "quantization": "Q4_K_M",
+ "ollama": "0.40.11",
+ "temperature": 0,
+ "seed": 1,
+ "num_ctx": 16384,
+ "split_over": 49,
+ "chunk": 40,
+ "think": false,
+ "definition_sha256": "37ff787458f3accd9b1243e6578a91af34d819f2a37532002ffa195a0847c55f",
+ "segments_sha256": "5b538b1c0e7db5ca095ea15b8dd82befaefc8085ee1e43a91fd24800efc399b8",
+ "script_sha256": "0f0577e20ca5ca321c7d74351cefc7a455c2a7fb11d4515e40bb884544e4e20f"
+}
