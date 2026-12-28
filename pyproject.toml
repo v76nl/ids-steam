@@ -18,6 +18,10 @@ dev = [
     "ruff>=0.16.1",
 ]
 
+# 判定に使ったスクリプトのハッシュを category_results/conditions.json に記録しているので、整形で変えない
+[tool.ruff.format]
+exclude = ["19_classify_segments.py"]
+
 [tool.ruff.lint]
 ignore = [
     "BLE001", # Do not catch blind exception
@@ -25,3 +29,5 @@ ignore = [
     "SIM102", # nested if
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"19_classify_segments.py" = ["DTZ005"]
